@@ -56,3 +56,6 @@ android/key.properties
 # 옵시디언 임시 파일
 무제.base
 *.base
+
+# Supabase CLI 로컬 상태 (연결된 프로젝트·DB 접속 정보)
+supabase/.temp/

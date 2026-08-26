@@ -1,5 +1,6 @@
 import '../models/friend.dart';
 import '../models/friend_group.dart';
+import '../models/friend_request.dart';
 import '../models/reaction.dart';
 import '../models/track.dart';
 import '../models/user_search_result.dart';
@@ -29,11 +30,25 @@ abstract class FriendsRepository {
   /// (실서비스에서는 전화번호를 해시해서 전송할 것)
   Future<List<ContactMatch>> matchContacts(List<PhoneContact> contacts);
 
-  /// 앱을 쓰고 있는 연락처를 친구로 추가
+  /// 앱을 쓰고 있는 연락처에게 친구 요청 보내기
   Future<void> addFriend(ContactMatch match);
 
-  /// 프로필 ID로 바로 친구 추가 (코드/닉네임 검색 결과용)
+  /// 프로필 ID로 친구 요청 보내기 (코드/닉네임 검색 결과용)
   Future<void> addFriendById(String profileId);
+
+  // ── 친구 요청 ──────────────────────────────────────────
+
+  /// 내가 받은 친구 요청 (대기 중, 최신순)
+  Future<List<FriendRequest>> fetchFriendRequests();
+
+  /// 요청 수락 → 서로 친구가 된다
+  Future<void> acceptFriendRequest(String requesterId);
+
+  /// 요청 거절
+  Future<void> declineFriendRequest(String requesterId);
+
+  /// 친구 삭제 (양방향 관계 해제)
+  Future<void> removeFriend(String friendId);
 
   /// 내 친구 코드
   Future<String?> myFriendCode();
@@ -80,7 +95,8 @@ class MockFriendsRepository implements FriendsRepository {
         nowPlaying: NowPlaying(
           title: 'Supernova',
           artist: 'aespa',
-          albumArtUrl: null,
+          albumArtUrl:
+              'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2b/9b/4e/2b9b4ef2-85f3-1880-934f-9a45f8480cfb/888735947483.png/600x600bb.jpg',
           source: MusicSource.melon,
           isPlaying: true,
           updatedAt: now.subtract(const Duration(minutes: 1)),
@@ -93,7 +109,8 @@ class MockFriendsRepository implements FriendsRepository {
         nowPlaying: NowPlaying(
           title: 'Die With A Smile',
           artist: 'Lady Gaga, Bruno Mars',
-          albumArtUrl: null,
+          albumArtUrl:
+              'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/11/ae/f2/11aef294-f57c-bab9-c9fc-529162984e62/24UMGIM85348.rgb.jpg/600x600bb.jpg',
           source: MusicSource.spotify,
           isPlaying: true,
           updatedAt: now.subtract(const Duration(minutes: 3)),
@@ -106,7 +123,8 @@ class MockFriendsRepository implements FriendsRepository {
         nowPlaying: NowPlaying(
           title: '한 페이지가 될 수 있게',
           artist: 'DAY6',
-          albumArtUrl: null,
+          albumArtUrl:
+              'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/b3/8f/9d/b38f9d23-d5c3-cde5-92ad-9a8fa6d0a7eb/DAY6_The_Book_of_Us_Gravity_3000x3000.jpg/600x600bb.jpg',
           source: MusicSource.youtubeMusic,
           isPlaying: false,
           updatedAt: now.subtract(const Duration(hours: 2)),
@@ -119,7 +137,8 @@ class MockFriendsRepository implements FriendsRepository {
         nowPlaying: NowPlaying(
           title: 'APT.',
           artist: '로제, Bruno Mars',
-          albumArtUrl: null,
+          albumArtUrl:
+              'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/d8/3c/e4/d83ce45f-3d8c-ba71-aaec-a98e8eeabe7d/075679628138_cover.jpg/600x600bb.jpg',
           source: MusicSource.flo,
           isPlaying: false,
           updatedAt: now.subtract(const Duration(hours: 5)),
@@ -127,10 +146,18 @@ class MockFriendsRepository implements FriendsRepository {
       ),
       const Friend(id: '5', nickname: '유나', emoji: '🫧'),
       ..._added,
-    ];
+    ].where((f) => !_removed.contains(f.id)).toList();
   }
 
   final List<Friend> _added = [];
+  final Set<String> _removed = {};
+
+  @override
+  Future<void> removeFriend(String friendId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    _removed.add(friendId);
+    _added.removeWhere((f) => f.id == friendId);
+  }
 
   @override
   Future<List<ContactMatch>> matchContacts(List<PhoneContact> contacts) async {
@@ -164,6 +191,36 @@ class MockFriendsRepository implements FriendsRepository {
   Future<void> addFriendById(String profileId) async {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     _added.add(Friend(id: profileId, nickname: '새 친구', emoji: '🎧'));
+  }
+
+  final List<FriendRequest> _requests = [
+    FriendRequest(
+      requesterId: 'mock:soyeon',
+      nickname: '소연',
+      emoji: '🌸',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 10)),
+    ),
+  ];
+
+  @override
+  Future<List<FriendRequest>> fetchFriendRequests() async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    return List.of(_requests);
+  }
+
+  @override
+  Future<void> acceptFriendRequest(String requesterId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final i = _requests.indexWhere((r) => r.requesterId == requesterId);
+    if (i == -1) return;
+    final r = _requests.removeAt(i);
+    _added.add(Friend(id: r.requesterId, nickname: r.nickname, emoji: r.emoji));
+  }
+
+  @override
+  Future<void> declineFriendRequest(String requesterId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    _requests.removeWhere((r) => r.requesterId == requesterId);
   }
 
   @override
@@ -200,7 +257,7 @@ class MockFriendsRepository implements FriendsRepository {
   @override
   Future<void> sendReaction({
     required String toUserId,
-    String emoji = '🫶',
+    String emoji = '❤️',
     String? trackTitle,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 150));
@@ -208,13 +265,34 @@ class MockFriendsRepository implements FriendsRepository {
 
   @override
   Future<List<Reaction>> fetchReceivedReactions() async {
+    final now = DateTime.now();
     return [
       Reaction(
         id: 'mock:1',
         fromNickname: '지우',
-        emoji: '🫶',
+        emoji: '❤️',
         trackTitle: 'Supernova',
-        createdAt: DateTime.now().subtract(const Duration(minutes: 30)),
+        createdAt: now.subtract(const Duration(minutes: 5)),
+      ),
+      Reaction(
+        id: 'mock:2',
+        fromNickname: '민준',
+        emoji: '💜',
+        trackTitle: 'Die With A Smile',
+        createdAt: now.subtract(const Duration(minutes: 42)),
+      ),
+      Reaction(
+        id: 'mock:3',
+        fromNickname: '서연',
+        emoji: '🔥',
+        trackTitle: 'APT.',
+        createdAt: now.subtract(const Duration(hours: 3)),
+      ),
+      Reaction(
+        id: 'mock:4',
+        fromNickname: '하준',
+        emoji: '🎧',
+        createdAt: now.subtract(const Duration(hours: 8)),
       ),
     ];
   }

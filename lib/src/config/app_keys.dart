@@ -7,7 +7,7 @@
 ///      ios/Runner/Info.plist 의 Nid* 키도 함께 교체할 것
 class AppKeys {
   static const kakaoNativeAppKey = '3404dd9da9878ef06a402c36795cb1c0';
-  static const naverClientId = 'NAVER_CLIENT_ID';
-  static const naverClientSecret = 'NAVER_CLIENT_SECRET';
+  static const naverClientId = 'D7UfH3qj6h8jvcliwl8W';
+  static const naverClientSecret = 'QKmRc_Icwq';
   static const naverClientName = 'MUSE';
 }

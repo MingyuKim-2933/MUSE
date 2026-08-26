@@ -130,7 +130,8 @@ class FriendTile extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: const Text('🫶', style: TextStyle(fontSize: 18)),
+            icon: const Icon(Icons.favorite,
+                size: 20, color: Color(0xFFFF5C7A)),
             onPressed: np == null
                 ? null
                 : () async {
@@ -142,7 +143,7 @@ class FriendTile extends StatelessWidget {
                           );
                       messenger.showSnackBar(
                         SnackBar(
-                          content: Text('${friend.nickname}님에게 🫶 보냈어요!'),
+                          content: Text('${friend.nickname}님에게 ❤️ 보냈어요!'),
                           duration: const Duration(seconds: 1),
                         ),
                       );

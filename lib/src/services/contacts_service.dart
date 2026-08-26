@@ -1,5 +1,7 @@
 import 'package:flutter_contacts/flutter_contacts.dart';
 
+import '../config/demo_config.dart';
+
 /// 주소록의 연락처 한 건 (전화번호 정규화 완료)
 class PhoneContact {
   final String name;
@@ -13,6 +15,16 @@ class ContactsService {
   /// 연락처 권한을 요청하고 전화번호가 있는 연락처만 반환.
   /// 권한 거부 시 null.
   Future<List<PhoneContact>?> fetchContacts() async {
+    if (DemoConfig.enabled) {
+      // 스크린샷용 가짜 주소록 — 권한 요청 없이 바로 반환
+      return const [
+        PhoneContact(name: '김하늘', phone: '+821042318574'),
+        PhoneContact(name: '박서준', phone: '+821093275162'),
+        PhoneContact(name: '이수민', phone: '+821057834292'),
+        PhoneContact(name: '정다은', phone: '+821086452973'),
+        PhoneContact(name: '최민재', phone: '+821029384756'),
+      ];
+    }
     final status =
         await FlutterContacts.permissions.request(PermissionType.read);
     if (status != PermissionStatus.granted &&

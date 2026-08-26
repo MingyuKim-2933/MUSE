@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../config/demo_config.dart';
+import '../services/push_token_service.dart';
 import '../services/reaction_notification_service.dart';
 import 'home_screen.dart';
+import 'onboarding_screen.dart';
 import 'playlists_screen.dart';
 
 /// 하단 탭 셸 (홈 / 플레이리스트)
@@ -15,16 +18,35 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _index = 0;
   final _reactionNotifications = ReactionNotificationService();
+  final _pushTokens = PushTokenService();
 
   @override
   void initState() {
     super.initState();
     _reactionNotifications.start();
+    _pushTokens.register();
+    _maybeShowOnboarding();
+  }
+
+  /// 첫 실행이면 온보딩을 띄운다 (데모 모드 제외)
+  Future<void> _maybeShowOnboarding() async {
+    if (DemoConfig.enabled) return;
+    if (!await OnboardingScreen.shouldShow()) return;
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => const OnboardingScreen(),
+        ),
+      );
+    });
   }
 
   @override
   void dispose() {
     _reactionNotifications.stop();
+    _pushTokens.dispose();
     super.dispose();
   }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/demo_config.dart';
 import '../config/supabase_config.dart';
 import '../models/track.dart';
 import 'media_session_channel.dart';
@@ -35,6 +36,20 @@ class NowPlayingService extends ChangeNotifier {
   NowPlaying? _fromSpotify;
 
   Future<void> start() async {
+    if (DemoConfig.enabled) {
+      // 데모: 친구(지우)와 같은 곡을 듣는 상황을 연출
+      _mine = NowPlaying(
+        title: 'Supernova',
+        artist: 'aespa',
+        albumArtUrl:
+            'https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/2b/9b/4e/2b9b4ef2-85f3-1880-934f-9a45f8480cfb/888735947483.png/600x600bb.jpg',
+        source: MusicSource.youtubeMusic,
+        isPlaying: true,
+        updatedAt: DateTime.now(),
+      );
+      notifyListeners();
+      return;
+    }
     _spotifyConnected = await _auth.isConnected;
 
     if (MediaSessionChannel.isSupported) {
@@ -111,9 +126,27 @@ class NowPlayingService extends ChangeNotifier {
         'is_playing': np.isPlaying,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       });
+      await _recordHistory(client, uid, np);
     } catch (_) {
       // 업로드 실패는 조용히 무시 — 다음 상태 변화 때 재시도
     }
+  }
+
+  String? _lastHistoryKey;
+
+  /// 감상 히스토리 기록 — 같은 곡의 일시정지/재개는 중복 기록하지 않는다
+  Future<void> _recordHistory(
+      SupabaseClient client, String uid, NowPlaying np) async {
+    if (!np.isPlaying) return;
+    final key = '${np.title}|${np.artist}';
+    if (key == _lastHistoryKey) return;
+    _lastHistoryKey = key;
+    await client.from('listening_history').insert({
+      'user_id': uid,
+      'title': np.title,
+      'artist': np.artist,
+      'source': np.source.name,
+    });
   }
 
   @override

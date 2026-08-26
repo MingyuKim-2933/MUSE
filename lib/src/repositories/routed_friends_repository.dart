@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config/supabase_config.dart';
 import '../models/friend.dart';
 import '../models/friend_group.dart';
+import '../models/friend_request.dart';
 import '../models/reaction.dart';
 import '../models/user_search_result.dart';
 import '../services/contacts_service.dart';
@@ -37,6 +38,22 @@ class RoutedFriendsRepository implements FriendsRepository {
       _active.addFriendById(profileId);
 
   @override
+  Future<List<FriendRequest>> fetchFriendRequests() =>
+      _active.fetchFriendRequests();
+
+  @override
+  Future<void> acceptFriendRequest(String requesterId) =>
+      _active.acceptFriendRequest(requesterId);
+
+  @override
+  Future<void> declineFriendRequest(String requesterId) =>
+      _active.declineFriendRequest(requesterId);
+
+  @override
+  Future<void> removeFriend(String friendId) =>
+      _active.removeFriend(friendId);
+
+  @override
   Future<String?> myFriendCode() => _active.myFriendCode();
 
   @override
@@ -52,7 +69,7 @@ class RoutedFriendsRepository implements FriendsRepository {
   @override
   Future<void> sendReaction({
     required String toUserId,
-    String emoji = '🫶',
+    String emoji = '❤️',
     String? trackTitle,
   }) =>
       _active.sendReaction(

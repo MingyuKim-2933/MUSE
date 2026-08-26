@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/friend.dart';
 import '../models/friend_group.dart';
+import '../models/friend_request.dart';
 import '../models/reaction.dart';
 import '../models/track.dart';
 import '../models/user_search_result.dart';
@@ -30,7 +31,8 @@ class SupabaseFriendsRepository implements FriendsRepository {
         .from('friendships')
         .select(
             'friend:profiles!friendships_friend_id_fkey(id, nickname, avatar_emoji, now_playing(*))')
-        .eq('user_id', _uid);
+        .eq('user_id', _uid)
+        .eq('status', 'accepted');
 
     return rows.map((r) {
       final p = Map<String, dynamic>.from(r['friend'] as Map);
@@ -114,6 +116,53 @@ class SupabaseFriendsRepository implements FriendsRepository {
   }
 
   @override
+  Future<List<FriendRequest>> fetchFriendRequests() async {
+    final rows = await _db
+        .from('friendships')
+        .select(
+            'created_at, requester:profiles!friendships_user_id_fkey(id, nickname, avatar_emoji)')
+        .eq('friend_id', _uid)
+        .eq('status', 'pending')
+        .order('created_at', ascending: false);
+
+    return rows.map((r) {
+      final p = Map<String, dynamic>.from(r['requester'] as Map);
+      return FriendRequest(
+        requesterId: p['id'] as String,
+        nickname: p['nickname'] as String,
+        emoji: p['avatar_emoji'] as String? ?? '🎧',
+        createdAt: DateTime.parse(r['created_at'] as String),
+      );
+    }).toList();
+  }
+
+  @override
+  Future<void> acceptFriendRequest(String requesterId) async {
+    await _db.rpc<void>(
+      'accept_friend_request',
+      params: {'requester': requesterId},
+    );
+  }
+
+  @override
+  Future<void> removeFriend(String friendId) async {
+    // 양방향 모두 삭제 — RLS가 내가 당사자인 행만 지우도록 보장한다
+    await _db.from('friendships').delete().or(
+        'and(user_id.eq.$_uid,friend_id.eq.$friendId),'
+        'and(user_id.eq.$friendId,friend_id.eq.$_uid)');
+  }
+
+  @override
+  Future<void> declineFriendRequest(String requesterId) async {
+    await _db
+        .from('friendships')
+        .delete()
+        .eq('user_id', requesterId)
+        .eq('friend_id', _uid)
+        .eq('status', 'pending');
+  }
+
+  @override
   Future<String?> myFriendCode() async {
     final row = await _db
         .from('profiles')
@@ -172,7 +221,7 @@ class SupabaseFriendsRepository implements FriendsRepository {
   @override
   Future<void> sendReaction({
     required String toUserId,
-    String emoji = '🫶',
+    String emoji = '❤️',
     String? trackTitle,
   }) async {
     await _db.from('reactions').insert({
@@ -197,7 +246,7 @@ class SupabaseFriendsRepository implements FriendsRepository {
               id: r['id'] as String,
               fromNickname:
                   (r['sender'] as Map?)?['nickname'] as String? ?? '알 수 없음',
-              emoji: r['emoji'] as String? ?? '🫶',
+              emoji: r['emoji'] as String? ?? '❤️',
               trackTitle: r['track_title'] as String?,
               createdAt: DateTime.parse(r['created_at'] as String),
             ))

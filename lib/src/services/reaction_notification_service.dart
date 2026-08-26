@@ -1,6 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../config/demo_config.dart';
 import '../config/supabase_config.dart';
 
 /// 친구가 보낸 이모지 반응을 실시간으로 받아 알림으로 띄운다.
@@ -14,6 +15,10 @@ class ReactionNotificationService {
   bool _initialized = false;
 
   Future<void> start() async {
+    if (DemoConfig.enabled) {
+      await _showDemoNotification();
+      return;
+    }
     if (!SupabaseConfig.isConfigured) return;
     final client = Supabase.instance.client;
     final uid = client.auth.currentUser?.id;
@@ -53,7 +58,7 @@ class ReactionNotificationService {
 
   Future<void> _onReaction(PostgresChangePayload payload) async {
     final record = payload.newRecord;
-    final emoji = record['emoji'] as String? ?? '🫶';
+    final emoji = record['emoji'] as String? ?? '❤️';
     final trackTitle = record['track_title'] as String?;
     final fromUser = record['from_user'] as String?;
 
@@ -76,6 +81,32 @@ class ReactionNotificationService {
       body: trackTitle != null
           ? '$nickname님이 "$trackTitle" 듣는 걸 좋아해요!'
           : '$nickname님이 반응을 보냈어요!',
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'reactions',
+          '이모지 반응',
+          channelDescription: '친구가 보낸 이모지 반응 알림',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+    );
+  }
+
+  /// 스크린샷용 데모 알림
+  Future<void> _showDemoNotification() async {
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        iOS: DarwinInitializationSettings(),
+      ),
+    );
+    await Future<void>.delayed(const Duration(seconds: 2));
+    await _plugin.show(
+      id: 1,
+      title: '❤️ 지우님의 반응',
+      body: '지우님이 "Supernova" 듣는 걸 좋아해요!',
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'reactions',

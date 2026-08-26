@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.1.0+4
 
 environment:
   sdk: ^3.12.2
@@ -47,6 +47,11 @@ dependencies:
   kakao_flutter_sdk_share: ^2.0.0+1
   supabase_flutter: ^2.16.0
   flutter_local_notifications: ^22.2.0
+  home_widget: ^0.9.3
+  firebase_core: ^4.13.0
+  firebase_crashlytics: ^5.2.7
+  firebase_analytics: ^12.4.6
+  firebase_messaging: ^16.5.0
 
 dev_dependencies:
   flutter_test:

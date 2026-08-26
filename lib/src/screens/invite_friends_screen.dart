@@ -66,7 +66,7 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
     setState(() => _addedPhones.add(match.contact.phone));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('${match.contact.name}님을 친구로 추가했어요!'),
+        content: Text('${match.contact.name}님에게 친구 요청을 보냈어요!'),
         duration: const Duration(seconds: 1),
       ),
     );
@@ -207,7 +207,7 @@ class _InviteFriendsScreenState extends State<InviteFriendsScreen> {
                             match: m,
                             trailing: FilledButton.tonal(
                               onPressed: () => _addFriend(m),
-                              child: const Text('친구 추가'),
+                              child: const Text('친구 요청'),
                             ),
                           ),
                         const SizedBox(height: 20),

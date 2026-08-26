@@ -3,15 +3,18 @@ import 'package:provider/provider.dart';
 
 import '../models/friend.dart';
 import '../models/friend_group.dart';
+import '../models/friend_request.dart';
 import '../models/track.dart';
 import '../repositories/friends_repository.dart';
 import '../services/now_playing_service.dart';
+import '../services/widget_service.dart';
 import '../widgets/error_retry.dart';
 import '../widgets/friend_tile.dart';
 import '../widgets/now_playing_card.dart';
 import 'friend_groups_screen.dart';
 import 'invite_friends_screen.dart';
 import 'settings_screen.dart';
+import 'stats_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,13 +26,64 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late Future<List<Friend>> _friends;
   List<FriendGroup> _groups = [];
+  List<FriendRequest> _requests = [];
   String? _selectedGroupId; // null = 전체
 
   @override
   void initState() {
     super.initState();
-    _friends = context.read<FriendsRepository>().fetchFriends();
+    _friends = context.read<FriendsRepository>().fetchFriends()
+      ..then(WidgetService.updateFriends).ignore();
     _loadGroups();
+    _loadRequests();
+  }
+
+  Future<void> _loadRequests() async {
+    try {
+      final requests =
+          await context.read<FriendsRepository>().fetchFriendRequests();
+      if (mounted) setState(() => _requests = requests);
+    } catch (_) {
+      // 요청 목록을 못 불러와도 피드는 그대로 보여준다
+    }
+  }
+
+  Future<void> _acceptRequest(FriendRequest r) async {
+    final repo = context.read<FriendsRepository>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await repo.acceptFriendRequest(r.requesterId);
+      if (!mounted) return;
+      setState(() {
+        _requests.removeWhere((x) => x.requesterId == r.requesterId);
+        _friends = repo.fetchFriends();
+      });
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('이제 ${r.nickname}님과 친구예요! 🎧'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('요청 수락에 실패했어요')),
+      );
+    }
+  }
+
+  Future<void> _declineRequest(FriendRequest r) async {
+    final repo = context.read<FriendsRepository>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await repo.declineFriendRequest(r.requesterId);
+      if (!mounted) return;
+      setState(
+          () => _requests.removeWhere((x) => x.requesterId == r.requesterId));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('요청 거절에 실패했어요')),
+      );
+    }
   }
 
   Future<void> _loadGroups() async {
@@ -140,9 +194,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _refresh() async {
     final nowPlayingService = context.read<NowPlayingService>();
     setState(() {
-      _friends = context.read<FriendsRepository>().fetchFriends();
+      _friends = context.read<FriendsRepository>().fetchFriends()
+        ..then(WidgetService.updateFriends).ignore();
     });
     await _loadGroups();
+    await _loadRequests();
     await nowPlayingService.refreshConnections();
   }
 
@@ -156,6 +212,13 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('MUSE 🎧',
             style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.insights_outlined),
+            tooltip: '감상 통계',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const StatsScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.favorite_border),
             tooltip: '받은 반응',
@@ -192,6 +255,10 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             NowPlayingCard(nowPlaying: nowPlaying),
             const SizedBox(height: 24),
+            if (_requests.isNotEmpty) ...[
+              _buildFriendRequests(),
+              const SizedBox(height: 20),
+            ],
             Row(
               children: [
                 Text(
@@ -330,9 +397,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     for (final friend in sorted)
-                      FriendTile(
-                        friend: friend,
-                        sameSong: _isSameSong(nowPlaying, friend.nowPlaying),
+                      GestureDetector(
+                        onLongPress: () => _confirmRemoveFriend(friend),
+                        child: FriendTile(
+                          friend: friend,
+                          sameSong: _isSameSong(nowPlaying, friend.nowPlaying),
+                        ),
                       ),
                   ],
                 );
@@ -340,6 +410,115 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 친구 타일 길게 누르면 삭제 확인
+  Future<void> _confirmRemoveFriend(Friend friend) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1A1526),
+        title: Text('${friend.nickname}님을 친구에서 삭제할까요?'),
+        content: const Text(
+          '서로의 피드에서 사라지고, 다시 친구가 되려면 요청을 새로 보내야 해요.',
+          style: TextStyle(color: Colors.white70, fontSize: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('취소'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+            child: const Text('삭제'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+
+    final repo = context.read<FriendsRepository>();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await repo.removeFriend(friend.id);
+      if (!mounted) return;
+      setState(() => _friends = repo.fetchFriends());
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('${friend.nickname}님을 친구에서 삭제했어요'),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('친구 삭제에 실패했어요')),
+      );
+    }
+  }
+
+  /// 받은 친구 요청 카드
+  Widget _buildFriendRequests() {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1A1526),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF7C4DFF), width: 1),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '친구 요청 (${_requests.length})',
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          for (final r in _requests)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 18,
+                    backgroundColor: Colors.white10,
+                    child:
+                        Text(r.emoji, style: const TextStyle(fontSize: 16)),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      r.nickname,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  FilledButton.tonal(
+                    onPressed: () => _acceptRequest(r),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('수락'),
+                  ),
+                  const SizedBox(width: 4),
+                  TextButton(
+                    onPressed: () => _declineRequest(r),
+                    style: TextButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                      foregroundColor: Colors.white54,
+                    ),
+                    child: const Text('거절'),
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

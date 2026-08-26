@@ -83,13 +83,13 @@ class _AddFriendByCodeScreenState extends State<AddFriendByCodeScreen> {
       });
       messenger.showSnackBar(
         SnackBar(
-          content: Text('${user.nickname}님을 친구로 추가했어요!'),
+          content: Text('${user.nickname}님에게 친구 요청을 보냈어요!'),
           duration: const Duration(seconds: 1),
         ),
       );
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('친구 추가에 실패했어요')),
+        const SnackBar(content: Text('친구 요청에 실패했어요')),
       );
     }
   }
@@ -230,13 +230,13 @@ class _AddFriendByCodeScreenState extends State<AddFriendByCodeScreen> {
                                   letterSpacing: 2)),
                           trailing: u.alreadyFriend
                               ? const Chip(
-                                  label: Text('친구',
+                                  label: Text('추가됨',
                                       style: TextStyle(fontSize: 12)),
                                   visualDensity: VisualDensity.compact,
                                 )
                               : FilledButton.tonal(
                                   onPressed: () => _addFriend(u),
-                                  child: const Text('친구 추가'),
+                                  child: const Text('친구 요청'),
                                 ),
                         ),
                       );

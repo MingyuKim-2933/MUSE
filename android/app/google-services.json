@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1091166351650",
+    "project_id": "muse-9a15a",
+    "storage_bucket": "muse-9a15a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1091166351650:android:144bfe1a95e5287124b57b",
+        "android_client_info": {
+          "package_name": "kr.muse.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDg4yU77ejWrhnACpkKYTlY7bMHrc-KJOE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
