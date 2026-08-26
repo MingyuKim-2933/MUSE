@@ -59,3 +59,7 @@ android/key.properties
 
 # Supabase CLI 로컬 상태 (연결된 프로젝트·DB 접속 정보)
 supabase/.temp/
+
+# Swift Package Manager 로컬 해석 상태
+ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
+ios/Runner.xcworkspace/xcshareddata/swiftpm/

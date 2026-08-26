@@ -52,9 +52,9 @@
 		</array>
 		<!-- 네이버 로그인 설정 — 실제 발급 값으로 교체 -->
 		<key>NidClientID</key>
-		<string>NAVER_CLIENT_ID</string>
+		<string>D7UfH3qj6h8jvcliwl8W</string>
 		<key>NidClientSecret</key>
-		<string>NAVER_CLIENT_SECRET</string>
+		<string>QKmRc_Icwq</string>
 		<key>NidAppName</key>
 		<string>MUSE</string>
 		<key>NidUrlScheme</key>
