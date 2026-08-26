@@ -8,6 +8,7 @@ import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../config/demo_config.dart';
 import '../config/supabase_config.dart';
 import '../models/app_user.dart';
 
@@ -32,6 +33,16 @@ class AuthService extends ChangeNotifier {
 
   /// 앱 시작 시 저장된 세션 복원
   Future<void> restoreSession() async {
+    if (DemoConfig.enabled) {
+      _user = const AppUser(
+        id: 'demo:me',
+        nickname: DemoConfig.nickname,
+        provider: AuthProvider.email,
+      );
+      _initialized = true;
+      notifyListeners();
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_kSession);
     if (raw != null) {
@@ -64,25 +75,32 @@ class AuthService extends ChangeNotifier {
     final me = await kakao.UserApi.instance.me();
     var userId = 'kakao:${me.id}';
 
-    // Supabase가 설정되어 있으면 카카오 OIDC 토큰으로 Supabase 세션도 생성.
-    // (카카오 개발자 콘솔에서 OpenID Connect 활성화 + Supabase에서 Kakao provider 설정 필요)
-    if (_useSupabase && token.idToken != null) {
-      try {
-        final res = await _sb.auth.signInWithIdToken(
-          provider: sb.OAuthProvider.kakao,
-          idToken: token.idToken!,
-          accessToken: token.accessToken,
+    // 카카오 OIDC 토큰으로 Supabase 세션까지 만든다.
+    //
+    // 여기서 실패하면 친구·플레이리스트·실시간 피드가 전부 동작하지 않는다.
+    // 예전에는 실패를 삼키고 로컬 세션만 만들었는데, 사용자에게는 로그인이
+    // 성공한 것처럼 보이면서 서버 기능만 조용히 죽는 상태가 되어 원인을
+    // 찾기 어려웠다. 그래서 지금은 그대로 실패시킨다.
+    if (_useSupabase) {
+      if (token.idToken == null) {
+        throw Exception(
+          '카카오에서 ID 토큰을 받지 못했어요. '
+          '개발자 콘솔에서 OpenID Connect가 켜져 있는지 확인해 주세요.',
         );
-        if (res.user != null) {
-          userId = res.user!.id;
-          await _upsertProfile(
-            nickname: me.kakaoAccount?.profile?.nickname ?? '카카오 사용자',
-            provider: 'kakao',
-          );
-        }
-      } catch (_) {
-        // OIDC 미설정 등 → 로컬 세션으로만 동작
       }
+      final res = await _sb.auth.signInWithIdToken(
+        provider: sb.OAuthProvider.kakao,
+        idToken: token.idToken!,
+        accessToken: token.accessToken,
+      );
+      if (res.user == null) {
+        throw Exception('서버 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      }
+      userId = res.user!.id;
+      await _upsertProfile(
+        nickname: me.kakaoAccount?.profile?.nickname ?? '카카오 사용자',
+        provider: 'kakao',
+      );
     }
 
     await _saveSession(AppUser(
@@ -102,7 +120,13 @@ class AuthService extends ChangeNotifier {
   Future<void> signInWithNaver() async {
     final result = await FlutterNaverLogin.logIn();
     if (result.status != NaverLoginStatus.loggedIn || result.account == null) {
-      throw Exception(result.errorMessage ?? '네이버 로그인에 실패했어요');
+      // 네이버는 실패 원인을 errorMessage 문자열로만 알려준다. 배포판에서는
+      // 로그를 못 보므로 status까지 함께 노출해야 원인을 좁힐 수 있다.
+      final detail = result.errorMessage?.trim();
+      throw Exception(
+        '네이버 로그인에 실패했어요 (${result.status.name})'
+        '${detail == null || detail.isEmpty ? '' : ': $detail'}',
+      );
     }
     final account = result.account!;
     await _saveSession(AppUser(

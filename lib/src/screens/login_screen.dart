@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/legal_links.dart';
+import '../services/auth_error.dart';
 import '../services/auth_service.dart';
 import 'email_auth_screen.dart';
 
@@ -23,7 +24,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('로그인에 실패했어요: $e')),
+          SnackBar(
+            content: Text(describeAuthError(e)),
+            duration: const Duration(seconds: 8),
+          ),
         );
       }
     } finally {
