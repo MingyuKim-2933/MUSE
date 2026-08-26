@@ -51,7 +51,9 @@
 			</dict>
 		</array>
 		<!-- 네이버 로그인 설정 — 실제 발급 값으로 교체 -->
-		<key>NidClientID</key>
+		<key>NSAppleMusicUsageDescription</key>
+	<string>지금 듣고 있는 곡을 친구들에게 보여주기 위해 음악 앱의 재생 정보를 읽어요.</string>
+	<key>NidClientID</key>
 		<string>D7UfH3qj6h8jvcliwl8W</string>
 		<key>NidClientSecret</key>
 		<string>QKmRc_Icwq</string>

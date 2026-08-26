@@ -4,8 +4,10 @@ import '../config/demo_config.dart';
 import '../services/push_token_service.dart';
 import '../services/reaction_notification_service.dart';
 import 'home_screen.dart';
+import 'invite_friends_screen.dart';
 import 'onboarding_screen.dart';
 import 'playlists_screen.dart';
+import 'stats_screen.dart';
 
 /// 하단 탭 셸 (홈 / 플레이리스트)
 class MainShell extends StatefulWidget {
@@ -26,6 +28,28 @@ class _MainShellState extends State<MainShell> {
     _reactionNotifications.start();
     _pushTokens.register();
     _maybeShowOnboarding();
+    _maybeOpenDemoScreen();
+  }
+
+  /// 스토어 스크린샷용: 지정된 화면으로 바로 이동한다.
+  void _maybeOpenDemoScreen() {
+    if (!DemoConfig.enabled) return;
+    final target = DemoConfig.screen;
+    if (target.isEmpty) return;
+    if (target == 'playlists') {
+      setState(() => _index = 1);
+      return;
+    }
+    final builder = switch (target) {
+      'invite' => (BuildContext _) => const InviteFriendsScreen(),
+      'stats' => (BuildContext _) => const StatsScreen(),
+      _ => null,
+    };
+    if (builder == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).push(MaterialPageRoute(builder: builder));
+    });
   }
 
   /// 첫 실행이면 온보딩을 띄운다 (데모 모드 제외)

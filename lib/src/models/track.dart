@@ -5,6 +5,7 @@ enum MusicSource {
   genie('지니뮤직'),
   flo('FLO'),
   youtubeMusic('유튜브 뮤직'),
+  appleMusic('Apple Music'),
   vibe('VIBE'),
   bugs('벅스'),
   unknown('기타');
@@ -29,6 +30,8 @@ enum MusicSource {
         return MusicSource.vibe;
       case 'com.neowiz.android.bugs':
         return MusicSource.bugs;
+      case 'com.apple.android.music':
+        return MusicSource.appleMusic;
       default:
         return MusicSource.unknown;
     }

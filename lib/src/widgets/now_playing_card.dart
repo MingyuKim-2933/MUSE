@@ -15,6 +15,8 @@ Color sourceColor(MusicSource source) {
       return const Color(0xFF3F3FFF);
     case MusicSource.youtubeMusic:
       return const Color(0xFFFF0000);
+    case MusicSource.appleMusic:
+      return const Color(0xFFFA243C);
     case MusicSource.vibe:
       return const Color(0xFFEE1171);
     case MusicSource.bugs:

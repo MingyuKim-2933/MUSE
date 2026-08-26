@@ -8,4 +8,14 @@ class DemoConfig {
 
   /// 데모 계정 닉네임 (플레이리스트 소유자 등으로 표시)
   static const nickname = '민규';
+
+  /// 스토어 스크린샷을 찍을 화면을 지정한다.
+  ///
+  /// 시뮬레이터/에뮬레이터에서는 화면을 탭으로 옮기기 어려워, 촬영할 화면을
+  /// 빌드 시점에 지정할 수 있게 한다.
+  ///   flutter build ios --simulator --dart-define=DEMO=true \
+  ///     --dart-define=DEMO_SCREEN=playlists
+  ///
+  /// 값: '' (홈) | 'playlists' | 'invite' | 'stats'
+  static const screen = String.fromEnvironment('DEMO_SCREEN');
 }

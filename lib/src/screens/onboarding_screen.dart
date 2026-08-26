@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/apple_music_channel.dart';
 import '../services/media_session_channel.dart';
 import '../services/now_playing_service.dart';
 import 'invite_friends_screen.dart';
@@ -32,6 +34,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   final _controller = PageController();
   int _page = 0;
   bool _notificationGranted = false;
+  AppleMusicPermission _appleMusic = AppleMusicPermission.notDetermined;
 
   static const _accent = Color(0xFF7C4DFF);
 
@@ -57,7 +60,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   Future<void> _checkPermission() async {
     final granted = await MediaSessionChannel.hasPermission();
-    if (mounted) setState(() => _notificationGranted = granted);
+    final apple = await AppleMusicChannel.permission();
+    if (mounted) {
+      setState(() {
+        _notificationGranted = granted;
+        _appleMusic = apple;
+      });
+    }
   }
 
   Future<void> _finish({bool openInvite = false}) async {
@@ -85,11 +94,17 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   List<_OnboardingPage> get _pages => [
-        const _OnboardingPage(
+        _OnboardingPage(
           emoji: '🎧',
           title: '내가 듣는 노래를\n친구들과 실시간으로',
-          body: '멜론, 지니, FLO, 유튜브뮤직, 스포티파이 —\n'
-              '어떤 앱으로 듣든 지금 재생 중인 곡이\n친구 피드에 실시간으로 표시돼요.',
+          // iOS 는 다른 앱의 재생 정보를 읽을 수 없다. 감지되지 않는 앱을
+          // 나열하면 사실과 달라지므로 플랫폼별로 문구를 나눈다.
+          body: AppleMusicChannel.isSupported
+              ? 'Apple Music, 스포티파이에서 듣는 곡이\n'
+                  '친구 피드에 표시돼요.\n'
+                  '친구가 안드로이드라면 멜론·지니·FLO도 보여요.'
+              : '멜론, 지니, FLO, 유튜브뮤직, 스포티파이 —\n'
+                  '어떤 앱으로 듣든 지금 재생 중인 곡이\n친구 피드에 실시간으로 표시돼요.',
         ),
         const _OnboardingPage(
           emoji: '❤️',
@@ -100,18 +115,41 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         _OnboardingPage(
           emoji: '🔔',
           title: '재생 감지를 켜주세요',
-          body: '음악 앱의 재생 정보를 읽으려면\n알림 접근 권한이 필요해요.\n'
-              '곡 제목·아티스트만 읽고, 다른 알림은 보지 않아요.',
-          action: MediaSessionChannel.isSupported
-              ? (_notificationGranted
-                  ? const _GrantedBadge()
-                  : FilledButton.icon(
-                      onPressed: MediaSessionChannel.openPermissionSettings,
-                      style: FilledButton.styleFrom(backgroundColor: _accent),
-                      icon: const Icon(Icons.notifications_active_outlined),
-                      label: const Text('알림 접근 허용하기'),
-                    ))
-              : null,
+          body: AppleMusicChannel.isSupported
+              ? '음악 앱에서 듣는 곡을 읽으려면\n미디어 접근 권한이 필요해요.\n'
+                  '곡 제목·아티스트만 읽어요.'
+              : '음악 앱의 재생 정보를 읽으려면\n알림 접근 권한이 필요해요.\n'
+                  '곡 제목·아티스트만 읽고, 다른 알림은 보지 않아요.',
+          action: switch (defaultTargetPlatform) {
+            _ when AppleMusicChannel.isSupported => _appleMusic.isGranted
+                ? const _GrantedBadge()
+                : FilledButton.icon(
+                    onPressed: () async {
+                      if (_appleMusic.needsSettings) {
+                        await AppleMusicChannel.openSettings();
+                      } else {
+                        await context
+                            .read<NowPlayingService>()
+                            .connectAppleMusic();
+                        await _checkPermission();
+                      }
+                    },
+                    style: FilledButton.styleFrom(backgroundColor: _accent),
+                    icon: const Icon(Icons.library_music_outlined),
+                    label: Text(_appleMusic.needsSettings
+                        ? '설정에서 허용하기'
+                        : 'Apple Music 연결하기'),
+                  ),
+            _ when MediaSessionChannel.isSupported => _notificationGranted
+                ? const _GrantedBadge()
+                : FilledButton.icon(
+                    onPressed: MediaSessionChannel.openPermissionSettings,
+                    style: FilledButton.styleFrom(backgroundColor: _accent),
+                    icon: const Icon(Icons.notifications_active_outlined),
+                    label: const Text('알림 접근 허용하기'),
+                  ),
+            _ => null,
+          },
         ),
         const _OnboardingPage(
           emoji: '🤝',

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -16,7 +18,9 @@ class ReactionNotificationService {
 
   Future<void> start() async {
     if (DemoConfig.enabled) {
-      await _showDemoNotification();
+      // iOS 는 알림을 표시하려는 순간 권한을 묻는다. 스토어 스크린샷용
+      // 빌드에서 그 팝업이 화면을 가리므로, 데모 알림은 Android 에서만 띄운다.
+      if (!Platform.isIOS) await _showDemoNotification();
       return;
     }
     if (!SupabaseConfig.isConfigured) return;
@@ -99,7 +103,14 @@ class ReactionNotificationService {
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        iOS: DarwinInitializationSettings(),
+        // 스토어 스크린샷용 빌드에서는 권한 팝업을 띄우지 않는다.
+        // 팝업이 화면을 가려 캡처를 방해하고, 데모 빌드가 실제 권한을
+        // 요구할 이유도 없다.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
       ),
     );
     await Future<void>.delayed(const Duration(seconds: 2));

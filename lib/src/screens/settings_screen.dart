@@ -7,6 +7,7 @@ import '../widgets/delete_account_dialog.dart';
 
 import '../repositories/friends_repository.dart';
 import '../services/auth_service.dart';
+import '../services/apple_music_channel.dart';
 import '../services/media_session_channel.dart';
 import '../services/now_playing_service.dart';
 import '../services/spotify_auth.dart';
@@ -176,6 +177,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: const Text('연결'),
                         ),
                 ),
+                if (AppleMusicChannel.isSupported) ...[
+                  const Divider(height: 1, color: Colors.white10),
+                  ListTile(
+                    leading: const Icon(Icons.library_music,
+                        color: Color(0xFFFA243C)),
+                    title: const Text('Apple Music'),
+                    subtitle: Text(
+                      switch (service.appleMusicPermission) {
+                        AppleMusicPermission.authorized =>
+                          '연결됨 · 음악 앱 재생을 자동 감지 중',
+                        AppleMusicPermission.denied ||
+                        AppleMusicPermission.restricted =>
+                          '설정 앱에서 미디어 접근을 허용해 주세요',
+                        _ => '음악 앱에서 듣는 곡을 자동으로 감지해요',
+                      },
+                    ),
+                    trailing: switch (service.appleMusicPermission) {
+                      AppleMusicPermission.authorized => const Icon(
+                          Icons.check_circle,
+                          color: Color(0xFFFA243C)),
+                      AppleMusicPermission.denied ||
+                      AppleMusicPermission.restricted =>
+                        TextButton(
+                          onPressed: AppleMusicChannel.openSettings,
+                          child: const Text('설정 열기'),
+                        ),
+                      _ => TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => service.connectAppleMusic(),
+                          child: const Text('연결'),
+                        ),
+                    },
+                  ),
+                ],
                 const Divider(height: 1, color: Colors.white10),
                 ListTile(
                   leading:
@@ -217,8 +253,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: EdgeInsets.all(16),
               child: Text(
                 '멜론, 지니뮤직, FLO는 외부에 감상 기록 API를 제공하지 않아요.\n'
-                '그래서 Android에서는 알림 접근 권한으로 기기에서 직접 '
-                '재생 정보를 읽고, iOS에서는 Spotify 계정 연동으로 동작해요.\n\n'
+                'Android에서는 알림 접근 권한으로 기기에서 직접 재생 정보를 '
+                '읽어 이 앱들까지 모두 감지해요.\n\n'
+                'iOS는 다른 앱의 재생 정보를 읽는 방법이 없어서 '
+                'Apple Music과 Spotify만 감지돼요.\n\n'
                 '수집된 정보는 친구에게 "지금 듣는 곡"을 보여주는 데만 사용돼요.',
                 style: TextStyle(color: Colors.white70, height: 1.5),
               ),
