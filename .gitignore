@@ -63,3 +63,8 @@ supabase/.temp/
 # Swift Package Manager 로컬 해석 상태
 ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/
 ios/Runner.xcworkspace/xcshareddata/swiftpm/
+
+# iOS 코드서명 자산 — 절대 커밋 금지
+# muse_dist.key/p12 가 유출되면 제3자가 이 앱 이름으로 서명할 수 있다.
+# 별도 안전한 곳에 백업할 것.
+ios/signing/
