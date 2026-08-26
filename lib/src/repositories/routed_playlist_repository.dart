@@ -28,8 +28,14 @@ class RoutedPlaylistRepository implements PlaylistRepository {
       _active.fetchExplore(query: query);
 
   @override
-  Future<Playlist> updatePlaylist(String id, {String? title, String? emoji}) =>
-      _active.updatePlaylist(id, title: title, emoji: emoji);
+  Future<List<Playlist>> fetchFriendsPlaylists({String? query}) =>
+      _active.fetchFriendsPlaylists(query: query);
+
+  @override
+  Future<Playlist> updatePlaylist(String id,
+          {String? title, String? emoji, PlaylistVisibility? visibility}) =>
+      _active.updatePlaylist(id,
+          title: title, emoji: emoji, visibility: visibility);
 
   @override
   Future<void> reorderMyPlaylists(List<String> orderedIds) =>
@@ -45,12 +51,14 @@ class RoutedPlaylistRepository implements PlaylistRepository {
     required String emoji,
     required String ownerId,
     required String ownerNickname,
+    PlaylistVisibility visibility = PlaylistVisibility.private,
   }) =>
       _active.createPlaylist(
         title: title,
         emoji: emoji,
         ownerId: ownerId,
         ownerNickname: ownerNickname,
+        visibility: visibility,
       );
 
   @override

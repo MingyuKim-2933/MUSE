@@ -1,5 +1,29 @@
 import 'song.dart';
 
+/// 플레이리스트 공개 범위.
+///
+/// 저장값(wire)은 Supabase playlists.visibility 컬럼과 1:1로 맞춘다.
+enum PlaylistVisibility {
+  private('private', '나만 보기', '🔒'),
+  friends('friends', '친구 공개', '👥'),
+  public('public', '전체 공개', '🌐');
+
+  const PlaylistVisibility(this.wire, this.label, this.icon);
+
+  final String wire;
+  final String label;
+  final String icon;
+
+  static PlaylistVisibility fromWire(String? value) =>
+      PlaylistVisibility.values.firstWhere(
+        (v) => v.wire == value,
+        orElse: () => PlaylistVisibility.private,
+      );
+
+  /// 둘러보기(공개·친구 탭)에 노출되는지 여부
+  bool get isShared => this != PlaylistVisibility.private;
+}
+
 class Playlist {
   final String id;
   final String title;
@@ -12,6 +36,7 @@ class Playlist {
   final bool likedByMe;
   final String? forkedFromTitle; // 퍼온 플레이리스트 원본 제목
   final int sortOrder; // 내 플레이리스트 수동 정렬 순서
+  final PlaylistVisibility visibility;
   final DateTime updatedAt;
 
   const Playlist({
@@ -26,6 +51,7 @@ class Playlist {
     this.likedByMe = false,
     this.forkedFromTitle,
     this.sortOrder = 0,
+    this.visibility = PlaylistVisibility.private,
     required this.updatedAt,
   });
 
@@ -37,6 +63,7 @@ class Playlist {
     int? forkCount,
     bool? likedByMe,
     int? sortOrder,
+    PlaylistVisibility? visibility,
     DateTime? updatedAt,
   }) =>
       Playlist(
@@ -51,6 +78,7 @@ class Playlist {
         likedByMe: likedByMe ?? this.likedByMe,
         forkedFromTitle: forkedFromTitle,
         sortOrder: sortOrder ?? this.sortOrder,
+        visibility: visibility ?? this.visibility,
         updatedAt: updatedAt ?? this.updatedAt,
       );
 
@@ -66,6 +94,7 @@ class Playlist {
         'likedByMe': likedByMe,
         'forkedFromTitle': forkedFromTitle,
         'sortOrder': sortOrder,
+        'visibility': visibility.wire,
         'updatedAt': updatedAt.toIso8601String(),
       };
 
@@ -83,6 +112,7 @@ class Playlist {
         likedByMe: json['likedByMe'] as bool? ?? false,
         forkedFromTitle: json['forkedFromTitle'] as String?,
         sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+        visibility: PlaylistVisibility.fromWire(json['visibility'] as String?),
         updatedAt: DateTime.parse(json['updatedAt'] as String),
       );
 }

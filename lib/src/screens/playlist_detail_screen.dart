@@ -6,6 +6,7 @@ import '../models/playlist.dart';
 import '../models/song.dart';
 import '../repositories/playlist_repository.dart';
 import '../services/auth_service.dart';
+import '../widgets/visibility_picker.dart';
 import 'playlists_screen.dart';
 import 'song_search_screen.dart';
 
@@ -57,20 +58,36 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
   }
 
   Future<void> _rename() async {
-    final result = await showDialog<(String, String)>(
+    final result = await showDialog<PlaylistFormResult>(
       context: context,
       builder: (_) => PlaylistFormDialog(
         initialTitle: _playlist.title,
         initialEmoji: _playlist.emoji,
+        initialVisibility: _playlist.visibility,
       ),
     );
     if (result == null || !mounted) return;
     final updated = await context.read<PlaylistRepository>().updatePlaylist(
           _playlist.id,
-          title: result.$1,
-          emoji: result.$2,
+          title: result.title,
+          emoji: result.emoji,
+          visibility: result.visibility,
         );
     if (mounted) setState(() => _playlist = updated);
+  }
+
+  /// 공개 범위만 빠르게 바꾸기 (헤더 뱃지 탭)
+  Future<void> _changeVisibility() async {
+    final picked = await showVisibilitySheet(context, _playlist.visibility);
+    if (picked == null || picked == _playlist.visibility || !mounted) return;
+    final updated = await context
+        .read<PlaylistRepository>()
+        .updatePlaylist(_playlist.id, visibility: picked);
+    if (!mounted) return;
+    setState(() => _playlist = updated);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${picked.icon} ${picked.label}로 바꿨어요')),
+    );
   }
 
   Future<void> _onReorderSongs(int oldIndex, int newIndex) async {
@@ -147,6 +164,22 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
                         style: theme.textTheme.bodySmall
                             ?.copyWith(color: Colors.white54),
                       ),
+                      if (_isMine) ...[
+                        const SizedBox(height: 4),
+                        // 탭하면 공개 범위를 바로 바꿀 수 있다.
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: _changeVisibility,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              VisibilityBadge(_playlist.visibility),
+                              const Icon(Icons.expand_more,
+                                  size: 14, color: Colors.white38),
+                            ],
+                          ),
+                        ),
+                      ],
                       if (_playlist.forkedFromTitle != null)
                         Text(
                           '↻ ${_playlist.forkedFromTitle} 에서 퍼옴',

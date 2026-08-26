@@ -31,11 +31,32 @@ class SupabasePlaylistRepository implements PlaylistRepository {
 
   @override
   Future<List<Playlist>> fetchExplore({String? query}) async {
-    var builder = _db
+    // 내가 전체 공개한 플레이리스트도 함께 보인다. (owner 필터 없음)
+    // visibility='public' 조건이 있어서 내 비공개/친구 공개 건은 걸러진다.
+    final builder = _db
         .from('playlists')
         .select(_select)
-        .neq('owner_id', _uid)
-        .eq('is_public', true);
+        .eq('visibility', 'public');
+    return _feed(builder, query);
+  }
+
+  @override
+  Future<List<Playlist>> fetchFriendsPlaylists({String? query}) async {
+    final friendIds = await _myFriendIds();
+    if (friendIds.isEmpty) return [];
+    // RLS가 이미 열람 권한을 막아주지만, "친구 탭"은 친구가 올린 것만
+    // 보여야 하므로 owner_id 로도 좁힌다.
+    final builder = _db
+        .from('playlists')
+        .select(_select)
+        .inFilter('owner_id', friendIds.toList())
+        .inFilter('visibility', ['friends', 'public']);
+    return _feed(builder, query);
+  }
+
+  /// 둘러보기 계열 공통 마무리 — 제목 검색, 정렬, 좋아요 표시
+  Future<List<Playlist>> _feed(
+      PostgrestFilterBuilder<PostgrestList> builder, String? query) async {
     final q = query?.trim();
     if (q != null && q.isNotEmpty) {
       builder = builder.ilike('title', '%$q%');
@@ -54,10 +75,11 @@ class SupabasePlaylistRepository implements PlaylistRepository {
 
   @override
   Future<Playlist> updatePlaylist(String id,
-      {String? title, String? emoji}) async {
+      {String? title, String? emoji, PlaylistVisibility? visibility}) async {
     await _db.from('playlists').update({
       'title': ?title,
       'emoji': ?emoji,
+      'visibility': ?visibility?.wire,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     }).eq('id', id);
     return _fetchOne(id);
@@ -91,10 +113,16 @@ class SupabasePlaylistRepository implements PlaylistRepository {
     required String emoji,
     required String ownerId,
     required String ownerNickname,
+    PlaylistVisibility visibility = PlaylistVisibility.private,
   }) async {
     final row = await _db
         .from('playlists')
-        .insert({'owner_id': _uid, 'title': title, 'emoji': emoji})
+        .insert({
+          'owner_id': _uid,
+          'title': title,
+          'emoji': emoji,
+          'visibility': visibility.wire,
+        })
         .select(_select)
         .single();
     return _fromRow(row, const {});
@@ -183,6 +211,15 @@ class SupabasePlaylistRepository implements PlaylistRepository {
 
   // ── 내부 헬퍼 ───────────────────────────────────────────
 
+  Future<Set<String>> _myFriendIds() async {
+    final rows = await _db
+        .from('friendships')
+        .select('friend_id')
+        .eq('user_id', _uid)
+        .eq('status', 'accepted');
+    return rows.map((r) => r['friend_id'] as String).toSet();
+  }
+
   Future<Set<String>> _myLikedIds() async {
     final rows = await _db
         .from('playlist_likes')
@@ -240,6 +277,7 @@ class SupabasePlaylistRepository implements PlaylistRepository {
       likedByMe: likedIds.contains(row['id'] as String),
       forkedFromTitle: row['forked_from_title'] as String?,
       sortOrder: (row['sort_order'] as num?)?.toInt() ?? 0,
+      visibility: PlaylistVisibility.fromWire(row['visibility'] as String?),
       updatedAt: DateTime.parse(row['updated_at'] as String),
     );
   }
