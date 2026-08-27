@@ -12,6 +12,7 @@ import '../services/media_session_channel.dart';
 import '../services/now_playing_service.dart';
 import '../services/spotify_auth.dart';
 import '../widgets/phone_register_dialog.dart';
+import 'blocked_users_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -259,6 +260,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 'Apple Music과 Spotify만 감지돼요.\n\n'
                 '수집된 정보는 친구에게 "지금 듣는 곡"을 보여주는 데만 사용돼요.',
                 style: TextStyle(color: Colors.white70, height: 1.5),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text('안전',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(color: Colors.white54)),
+          const SizedBox(height: 8),
+          Card(
+            color: const Color(0xFF1A1526),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
+            child: ListTile(
+              leading: const Icon(Icons.block, color: Colors.white70),
+              title: const Text('차단한 사용자'),
+              subtitle: const Text(
+                '차단을 해제할 수 있어요',
+                style: TextStyle(color: Colors.white38, fontSize: 12),
+              ),
+              trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => const BlockedUsersScreen()),
               ),
             ),
           ),

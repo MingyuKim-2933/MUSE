@@ -6,6 +6,7 @@ import '../models/playlist.dart';
 import '../models/song.dart';
 import '../repositories/playlist_repository.dart';
 import '../services/auth_service.dart';
+import '../widgets/report_block_sheet.dart';
 import '../widgets/visibility_picker.dart';
 import 'playlists_screen.dart';
 import 'song_search_screen.dart';
@@ -132,6 +133,19 @@ class _PlaylistDetailScreenState extends State<PlaylistDetailScreen> {
         backgroundColor: Colors.transparent,
         title: Text('${_playlist.emoji} ${_playlist.title}'),
         actions: [
+          // 남의 플레이리스트에는 신고·차단 진입점을 둔다.
+          if (!_isMine)
+            IconButton(
+              icon: const Icon(Icons.more_vert),
+              tooltip: '신고 · 차단',
+              onPressed: () => showReportBlockSheet(
+                context,
+                profileId: _playlist.ownerId,
+                nickname: _playlist.ownerNickname,
+                playlistId: _playlist.id,
+                onChanged: () => Navigator.of(context).pop(),
+              ),
+            ),
           if (_isMine) ...[
             IconButton(
                 icon: const Icon(Icons.edit_outlined),

@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/friend.dart';
+import '../models/report_reason.dart';
 import '../models/friend_group.dart';
 import '../models/friend_request.dart';
 import '../models/reaction.dart';
@@ -142,6 +143,49 @@ class SupabaseFriendsRepository implements FriendsRepository {
       'accept_friend_request',
       params: {'requester': requesterId},
     );
+  }
+
+  @override
+  Future<void> blockUser(String profileId) async {
+    await _db.from('blocks').upsert({
+      'blocker_id': _uid,
+      'blocked_id': profileId,
+    });
+    // 차단하면 친구 관계도 끊는다. 남겨두면 차단 해제 시
+    // 의도치 않게 다시 보이기 시작한다.
+    await removeFriend(profileId);
+  }
+
+  @override
+  Future<void> unblockUser(String profileId) async {
+    await _db
+        .from('blocks')
+        .delete()
+        .eq('blocker_id', _uid)
+        .eq('blocked_id', profileId);
+  }
+
+  @override
+  Future<Set<String>> fetchBlockedIds() async {
+    final rows =
+        await _db.from('blocks').select('blocked_id').eq('blocker_id', _uid);
+    return rows.map((r) => r['blocked_id'] as String).toSet();
+  }
+
+  @override
+  Future<void> reportUser({
+    required String profileId,
+    required ReportReason reason,
+    String? detail,
+    String? playlistId,
+  }) async {
+    await _db.from('reports').insert({
+      'reporter_id': _uid,
+      'reported_user_id': profileId,
+      'playlist_id': ?playlistId,
+      'reason': reason.wire,
+      'detail': ?detail,
+    });
   }
 
   @override

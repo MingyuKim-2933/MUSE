@@ -1,6 +1,7 @@
 import '../models/friend.dart';
 import '../models/friend_group.dart';
 import '../models/friend_request.dart';
+import '../models/report_reason.dart';
 import '../models/reaction.dart';
 import '../models/track.dart';
 import '../models/user_search_result.dart';
@@ -49,6 +50,23 @@ abstract class FriendsRepository {
 
   /// 친구 삭제 (양방향 관계 해제)
   Future<void> removeFriend(String friendId);
+
+  /// 사용자 차단. 차단하면 서로의 감상·플레이리스트가 보이지 않고
+  /// 친구 관계도 끊긴다.
+  Future<void> blockUser(String profileId);
+
+  Future<void> unblockUser(String profileId);
+
+  /// 내가 차단한 사용자 id 목록
+  Future<Set<String>> fetchBlockedIds();
+
+  /// 신고 접수. [playlistId] 를 주면 해당 플레이리스트 신고로 기록된다.
+  Future<void> reportUser({
+    required String profileId,
+    required ReportReason reason,
+    String? detail,
+    String? playlistId,
+  });
 
   /// 내 친구 코드
   Future<String?> myFriendCode();
@@ -151,6 +169,33 @@ class MockFriendsRepository implements FriendsRepository {
 
   final List<Friend> _added = [];
   final Set<String> _removed = {};
+
+  final _blocked = <String>{};
+
+  @override
+  Future<void> blockUser(String profileId) async {
+    _blocked.add(profileId);
+    await removeFriend(profileId);
+  }
+
+  @override
+  Future<void> unblockUser(String profileId) async {
+    _blocked.remove(profileId);
+  }
+
+  @override
+  Future<Set<String>> fetchBlockedIds() async => {..._blocked};
+
+  @override
+  Future<void> reportUser({
+    required String profileId,
+    required ReportReason reason,
+    String? detail,
+    String? playlistId,
+  }) async {
+    // 목업: 서버가 없을 때는 접수만 받은 척한다.
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
 
   @override
   Future<void> removeFriend(String friendId) async {

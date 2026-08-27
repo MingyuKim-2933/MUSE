@@ -2,6 +2,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/supabase_config.dart';
 import '../models/friend.dart';
+import '../models/report_reason.dart';
 import '../models/friend_group.dart';
 import '../models/friend_request.dart';
 import '../models/reaction.dart';
@@ -48,6 +49,29 @@ class RoutedFriendsRepository implements FriendsRepository {
   @override
   Future<void> declineFriendRequest(String requesterId) =>
       _active.declineFriendRequest(requesterId);
+
+  @override
+  Future<void> blockUser(String profileId) => _active.blockUser(profileId);
+
+  @override
+  Future<void> unblockUser(String profileId) => _active.unblockUser(profileId);
+
+  @override
+  Future<Set<String>> fetchBlockedIds() => _active.fetchBlockedIds();
+
+  @override
+  Future<void> reportUser({
+    required String profileId,
+    required ReportReason reason,
+    String? detail,
+    String? playlistId,
+  }) =>
+      _active.reportUser(
+        profileId: profileId,
+        reason: reason,
+        detail: detail,
+        playlistId: playlistId,
+      );
 
   @override
   Future<void> removeFriend(String friendId) =>

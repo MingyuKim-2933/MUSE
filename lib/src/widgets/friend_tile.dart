@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/friend.dart';
 import '../repositories/friends_repository.dart';
 import 'now_playing_card.dart';
+import 'report_block_sheet.dart';
 
 /// 친구 피드의 한 줄
 class FriendTile extends StatelessWidget {
@@ -11,9 +12,13 @@ class FriendTile extends StatelessWidget {
     super.key,
     required this.friend,
     this.sameSong = false,
+    this.onChanged,
   });
 
   final Friend friend;
+
+  /// 차단 등으로 목록을 다시 불러와야 할 때 호출된다.
+  final VoidCallback? onChanged;
 
   /// 나와 같은 곡을 지금 함께 듣는 중이면 강조 표시
   final bool sameSong;
@@ -31,7 +36,15 @@ class FriendTile extends StatelessWidget {
     final theme = Theme.of(context);
     final np = friend.nowPlaying;
 
-    return Container(
+    return GestureDetector(
+      // 길게 눌러 신고·차단. 부적절한 콘텐츠를 만났을 때 바로 조치할 수 있어야 한다.
+      onLongPress: () => showReportBlockSheet(
+        context,
+        profileId: friend.id,
+        nickname: friend.nickname,
+        onChanged: onChanged,
+      ),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -155,6 +168,7 @@ class FriendTile extends StatelessWidget {
                   },
           ),
         ],
+      ),
       ),
     );
   }
