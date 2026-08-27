@@ -17,12 +17,13 @@ class ContactsService {
   Future<List<PhoneContact>?> fetchContacts() async {
     if (DemoConfig.enabled) {
       // 스크린샷용 가짜 주소록 — 권한 요청 없이 바로 반환
+      // 번호는 스크린샷에 그대로 노출되므로 실제로 배정되지 않는 값을 쓴다.
       return const [
-        PhoneContact(name: '김하늘', phone: '+821042318574'),
-        PhoneContact(name: '박서준', phone: '+821093275162'),
-        PhoneContact(name: '이수민', phone: '+821057834292'),
-        PhoneContact(name: '정다은', phone: '+821086452973'),
-        PhoneContact(name: '최민재', phone: '+821029384756'),
+        PhoneContact(name: '김하늘', phone: '+821000000001'),
+        PhoneContact(name: '박서준', phone: '+821000000002'),
+        PhoneContact(name: '이수민', phone: '+821000000003'),
+        PhoneContact(name: '정다은', phone: '+821000000004'),
+        PhoneContact(name: '최민재', phone: '+821000000005'),
       ];
     }
     final status =
