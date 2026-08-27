@@ -51,7 +51,11 @@
 			</dict>
 		</array>
 		<!-- 네이버 로그인 설정 — 실제 발급 값으로 교체 -->
-		<key>NSAppleMusicUsageDescription</key>
+		<!-- HTTPS/TLS 만 쓰고 자체 암호화 구현이 없어 수출 규정 면제 대상.
+	     명시해 두면 업로드할 때마다 묻지 않는다. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSAppleMusicUsageDescription</key>
 	<string>지금 듣고 있는 곡을 친구들에게 보여주기 위해 음악 앱의 재생 정보를 읽어요.</string>
 	<key>NidClientID</key>
 		<string>D7UfH3qj6h8jvcliwl8W</string>
