@@ -4,7 +4,7 @@
 -- 친구·감상 기록·플레이리스트를 채운다.
 --
 -- 선행 조건: Supabase 대시보드 > Authentication > Users 에서
---            reviewer@muse.kr 계정을 먼저 만들어 둘 것 (Auto Confirm 체크).
+--            alsrb3128@gmail.com 계정을 먼저 만들어 둘 것 (Auto Confirm 체크).
 --
 -- 이 스크립트는 여러 번 실행해도 안전하다(멱등).
 
@@ -14,9 +14,9 @@ declare
   f1 uuid; f2 uuid; f3 uuid;
   p1 uuid; p2 uuid; p3 uuid;
 begin
-  select id into reviewer from auth.users where email = 'reviewer@muse.kr';
+  select id into reviewer from auth.users where email = 'alsrb3128@gmail.com';
   if reviewer is null then
-    raise exception '먼저 Authentication > Users 에서 reviewer@muse.kr 을 생성하세요';
+    raise exception '먼저 Authentication > Users 에서 alsrb3128@gmail.com 을 생성하세요';
   end if;
 
   -- 리뷰어 프로필
