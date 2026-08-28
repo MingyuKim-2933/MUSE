@@ -252,12 +252,69 @@ iOS 는 서드파티 음악 앱(멜론·지니·FLO·유튜브뮤직)의 재생 
 
 ---
 
+## 12. 1차 제출 리젝 (2026-08-28)
+
+**빌드 1.3.0(6) · Guideline 5.6 Developer Code of Conduct**
+
+> We've identified a pattern of unusual behavior with the app that is commonly
+> associated with fraudulent activity. Specifically, the app contains features
+> that appear to have been intentionally hidden during the review process.
+
+구체적 지목이 없는 템플릿 문구다. 조사 결과는 아래와 같다.
+
+### 리뷰어는 앱을 실행하지 않았다
+
+`auth.users` 를 확인한 결과 리뷰 기간(8/27 19:19 제출 ~ 8/28 04:21 리젝)에
+로그인 기록이 없다. 그 사이 두 건은 시각상 개발자 본인 테스트다.
+즉 **앱 실행 이전 단계**에서 걸렸고, 앱 내용이 직접적 원인이라는 근거는 없다.
+
+### 원인이 아니었던 것 (검증 완료)
+
+| 의심 | 검증 |
+|---|---|
+| DEMO 빌드 플래그 (로그인·권한 우회 경로) | 제출 IPA 의 Dart 스냅샷에 `demo:me`, `DEMO_SCREEN`, 가짜 연락처 전부 없음 — tree-shaking 으로 제거됨 |
+| 데모 계정 불량 | 정상 (이메일 확인됨·비밀번호 있음·차단 없음) |
+| 원격 기능 토글 | Remote Config 미사용 |
+| 심사·시뮬레이터 감지 코드 | 없음 |
+| 이메일 로그인 숨김 | 로그인 화면에 정상 노출 |
+
+### 그럼에도 실제로 고친 것 — iOS 로그인이 전부 막혀 있었다
+
+리젝 사유와 별개로, 제출한 빌드는 iOS 에서 소셜 로그인이 둘 다 동작하지
+않는 상태였다. 리뷰어가 앱을 켰다면 이메일 로그인만 남았을 것이다.
+
+| 수단 | 1.3.0(6) | 1.3.1(7) |
+|---|---|---|
+| 카카오 | 실패 — 카카오 콘솔 네이티브 앱 키에 **iOS 번들 ID 미등록** (Android 패키지·키 해시만 있었음) | 번들 ID `kr.muse.app` 등록 |
+| 네이버 | 실패 — 네이버 검수 미완료 + Supabase 세션을 만들지 않음 | iOS 에서 버튼 숨김 |
+| 이메일 | 정상 | 정상 |
+
+카카오는 "플랫폼 정보를 등록한 서비스만 API 사용 가능"이라 번들 ID 가 없으면
+로그인이 성립하지 않는다. 카카오 로그인 ON, OpenID Connect ON 은 원래 정상이었다.
+
+네이버는 `auth_service.dart:120` 에서 Supabase 세션 없이 로컬 세션만 만든다.
+로그인에 성공해도 친구·플레이리스트·피드가 RLS 에 막혀 전부 비어 보인다.
+검수가 끝나고 서버 연동까지 붙인 뒤 `LoginProviders.naverReviewedOnIOS` 를
+true 로 바꾼다.
+
+### 남은 리스크
+
+5.6 은 계정·자동탐지 신호에서 발생하는 항목이라, 원인을 특정하지 못한 채
+재제출하면 같은 결과가 나올 수 있다. 재발 시 Resolution Center 회신으로
+구체적 근거를 요청하고, 그래도 풀리지 않으면 App Review Board 에 이의를 제기한다.
+
+---
+
 ## 남은 작업
 
 - [x] 심사용 데모 계정 생성 + 친구·플레이리스트 채우기
 - [x] `ITSAppUsesNonExemptEncryption` 추가
 - [x] 신고/차단 기능 구현 (가이드라인 1.2)
 - [x] 빌드 1.3.0(6) 처리 완료 후 버전에 연결
-- [ ] 데모 계정 비밀번호 입력 (사용자)
-- [ ] 심사 연락처 정보 입력 (사용자)
+- [x] 데모 계정 비밀번호 입력
+- [x] 심사 연락처 정보 입력
+- [x] 카카오 iOS 번들 ID 등록
+- [x] iOS 네이버 버튼 숨김
 - [ ] TestFlight 실기기에서 Apple Music 감지 · 푸시 알림 확인
+- [ ] 네이버 검수 완료 후 Supabase 세션 연동 + iOS 버튼 복원
+- [ ] iPad 최적화 또는 iPhone 전용 전환 검토
