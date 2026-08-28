@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_naver_login/flutter_naver_login.dart';
 import 'package:flutter_naver_login/interface/types/naver_login_status.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
@@ -265,6 +265,11 @@ class AuthService extends ChangeNotifier {
   }
 
   /// Supabase 프로필 upsert (소셜 로그인 시 트리거가 못 채우는 정보 보강)
+  ///
+  /// 프로필 행은 auth.users 트리거가 이미 만들어 두므로 여기서는 갱신만 한다.
+  /// 예전에는 upsert 를 썼는데, upsert 는 INSERT ... ON CONFLICT 로 나가서
+  /// INSERT 정책이 없던 시절 통째로 거부됐고 그 실패를 조용히 삼켰다.
+  /// 그 결과 카카오 가입자가 전부 기본 닉네임에 머물렀다.
   Future<void> _upsertProfile({
     required String nickname,
     required String provider,
@@ -272,12 +277,76 @@ class AuthService extends ChangeNotifier {
     final uid = _sb.auth.currentUser?.id;
     if (uid == null) return;
     try {
-      await _sb.from('profiles').upsert({
-        'id': uid,
+      await _sb.from('profiles').update({
         'nickname': nickname,
         'provider': provider,
-      });
-    } catch (_) {}
+      }).eq('id', uid);
+    } catch (e) {
+      // 프로필 갱신 실패는 로그인 자체를 막을 정도는 아니지만,
+      // 조용히 넘기면 닉네임이 기본값에 머무는 걸 아무도 모른다.
+      debugPrint('프로필 갱신 실패: $e');
+    }
+  }
+
+  /// 서버에 저장된 내 닉네임. 소셜 로그인 직후 기본값인지 확인할 때 쓴다.
+  Future<String?> fetchServerNickname() async {
+    if (!_useSupabase) return _user?.nickname;
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return null;
+    try {
+      final row = await _sb
+          .from('profiles')
+          .select('nickname')
+          .eq('id', uid)
+          .maybeSingle();
+      return row?['nickname'] as String?;
+    } catch (e) {
+      debugPrint('닉네임 조회 실패: $e');
+      return null;
+    }
+  }
+
+  /// 아직 닉네임을 직접 정하지 않은 계정인지.
+  ///
+  /// 소셜 로그인은 트리거가 넣은 기본값으로 시작한다. 카카오가 주는 name 은
+  /// 실명인 경우가 많아 자동으로 넣지 않으므로, 사용자가 직접 정하게 한다.
+  ///
+  /// 판단 기준(기본 닉네임 목록)은 DB 의 needs_nickname 함수에 두었다.
+  /// 앱 이름이 또 바뀌어 기본값이 늘어나도 재배포 없이 DB 만 고치면 된다.
+  Future<bool> needsNickname() async {
+    if (!_useSupabase) return false;
+    final uid = _sb.auth.currentUser?.id;
+    if (uid == null) return false;
+    try {
+      final result = await _sb.rpc('needs_nickname', params: {'uid': uid});
+      return result == true;
+    } catch (e) {
+      // 조회 실패로 로그인 흐름을 막지는 않는다.
+      debugPrint('닉네임 확인 실패: $e');
+      return false;
+    }
+  }
+
+  /// 닉네임 변경. 서버와 로컬 세션을 함께 갱신한다.
+  Future<void> updateNickname(String nickname) async {
+    final trimmed = nickname.trim();
+    if (trimmed.isEmpty) {
+      throw Exception('닉네임을 입력해 주세요');
+    }
+    if (trimmed.characters.length > 12) {
+      throw Exception('닉네임은 12자까지 쓸 수 있어요');
+    }
+
+    if (_useSupabase) {
+      final uid = _sb.auth.currentUser?.id;
+      if (uid == null) throw Exception('로그인이 필요해요');
+      await _sb.from('profiles').update({'nickname': trimmed}).eq('id', uid);
+    }
+
+    final current = _user;
+    if (current != null) {
+      await _saveSession(current.copyWith(nickname: trimmed));
+    }
   }
 
   // ── 내부 헬퍼 ───────────────────────────────────────────

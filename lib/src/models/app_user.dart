@@ -24,6 +24,19 @@ class AppUser {
     this.profileImageUrl,
   });
 
+  AppUser copyWith({
+    String? nickname,
+    String? email,
+    String? profileImageUrl,
+  }) =>
+      AppUser(
+        id: id,
+        nickname: nickname ?? this.nickname,
+        provider: provider,
+        email: email ?? this.email,
+        profileImageUrl: profileImageUrl ?? this.profileImageUrl,
+      );
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'nickname': nickname,

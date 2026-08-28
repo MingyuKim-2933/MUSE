@@ -13,6 +13,7 @@ import '../services/now_playing_service.dart';
 import '../services/spotify_auth.dart';
 import '../widgets/phone_register_dialog.dart';
 import 'blocked_users_screen.dart';
+import 'nickname_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -101,6 +102,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
                 child: const Text('로그아웃'),
               ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            color: const Color(0xFF1A1526),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16)),
+            child: ListTile(
+              leading: const Icon(Icons.badge_outlined, color: Colors.white70),
+              title: const Text('닉네임 변경'),
+              subtitle: const Text('친구들에게 보이는 이름이에요',
+                  style: TextStyle(color: Colors.white38, fontSize: 12)),
+              trailing: const Icon(Icons.chevron_right, color: Colors.white38),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                final changed = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        NicknameScreen(initial: auth.user?.nickname),
+                  ),
+                );
+                if (changed == true) {
+                  messenger.showSnackBar(
+                    const SnackBar(content: Text('닉네임을 바꿨어요')),
+                  );
+                }
+              },
             ),
           ),
           const SizedBox(height: 24),

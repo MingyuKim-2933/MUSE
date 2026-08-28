@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../config/demo_config.dart';
+import '../services/auth_service.dart';
 import '../services/push_token_service.dart';
 import '../services/reaction_notification_service.dart';
 import 'home_screen.dart';
 import 'invite_friends_screen.dart';
+import 'nickname_screen.dart';
 import 'onboarding_screen.dart';
 import 'playlists_screen.dart';
 import 'stats_screen.dart';
@@ -27,8 +30,34 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     _reactionNotifications.start();
     _pushTokens.register();
-    _maybeShowOnboarding();
+    _maybeAskNickname();
     _maybeOpenDemoScreen();
+  }
+
+  /// 닉네임을 아직 정하지 않았으면 먼저 받는다.
+  ///
+  /// 소셜 로그인은 서버가 기본 닉네임('MUSE 유저' 등)으로 계정을 만든다.
+  /// 그 상태로 두면 친구 목록에서 서로 같은 이름으로만 보인다.
+  /// 닉네임을 받은 뒤에 온보딩을 띄운다.
+  Future<void> _maybeAskNickname() async {
+    if (DemoConfig.enabled) {
+      _maybeShowOnboarding();
+      return;
+    }
+    final auth = context.read<AuthService>();
+    final needs = await auth.needsNickname();
+    if (!mounted) return;
+
+    if (needs) {
+      await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => const NicknameScreen(isOnboarding: true),
+        ),
+      );
+      if (!mounted) return;
+    }
+    _maybeShowOnboarding();
   }
 
   /// 스토어 스크린샷용: 지정된 화면으로 바로 이동한다.
