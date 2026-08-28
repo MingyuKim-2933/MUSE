@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/legal_links.dart';
+import '../config/login_providers.dart';
 import '../services/auth_error.dart';
 import '../services/auth_service.dart';
 import 'email_auth_screen.dart';
@@ -67,14 +68,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 foreground: const Color(0xFF191919),
                 onPressed: _busy ? null : () => _run(auth.signInWithKakao),
               ),
-              const SizedBox(height: 12),
-              _LoginButton(
-                label: '네이버로 시작하기',
-                icon: 'N',
-                background: const Color(0xFF03C75A),
-                foreground: Colors.white,
-                onPressed: _busy ? null : () => _run(auth.signInWithNaver),
-              ),
+              if (LoginProviders.showNaver) ...[
+                const SizedBox(height: 12),
+                _LoginButton(
+                  label: '네이버로 시작하기',
+                  icon: 'N',
+                  background: const Color(0xFF03C75A),
+                  foreground: Colors.white,
+                  onPressed: _busy ? null : () => _run(auth.signInWithNaver),
+                ),
+              ],
               const SizedBox(height: 12),
               _LoginButton(
                 label: '이메일로 시작하기',
