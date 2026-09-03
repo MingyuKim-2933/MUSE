@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../models/track.dart';
@@ -26,6 +27,51 @@ class MediaSessionChannel {
   static Future<void> openPermissionSettings() async {
     if (!isSupported) return;
     await _method.invokeMethod('openNotificationAccessSettings');
+  }
+
+  /// 알림 리스너 서비스가 실제로 시스템에 붙어 있는지.
+  ///
+  /// 권한을 방금 켠 직후에는 아직 바인딩 전일 수 있어 [hasPermission] 과
+  /// 결과가 다를 수 있다.
+  static Future<bool> isServiceRunning() async {
+    if (!isSupported) return false;
+    final running = await _method.invokeMethod<bool>('isServiceRunning');
+    return running ?? false;
+  }
+
+  /// 네이티브 서비스가 서버에 직접 업로드할 수 있도록 세션을 넘긴다.
+  ///
+  /// 감지는 앱이 죽은 뒤에도 계속되므로, Flutter 의 Supabase 세션을 쓸 수
+  /// 없다. 로그인/세션 복원 시점에 토큰을 넘겨 두어야 그 뒤로 올라간다.
+  static Future<void> saveSession({
+    required String accessToken,
+    String? refreshToken,
+    required String userId,
+    required String supabaseUrl,
+    required String anonKey,
+  }) async {
+    if (!isSupported) return;
+    try {
+      await _method.invokeMethod('saveSession', {
+        'accessToken': accessToken,
+        'refreshToken': refreshToken,
+        'userId': userId,
+        'supabaseUrl': supabaseUrl,
+        'anonKey': anonKey,
+      });
+    } on PlatformException catch (e) {
+      debugPrint('네이티브 세션 저장 실패: ${e.message}');
+    }
+  }
+
+  /// 로그아웃 시 네이티브 세션을 지운다 (마지막 재생 상태도 내려간다).
+  static Future<void> clearSession() async {
+    if (!isSupported) return;
+    try {
+      await _method.invokeMethod('clearSession');
+    } on PlatformException catch (e) {
+      debugPrint('네이티브 세션 삭제 실패: ${e.message}');
+    }
   }
 
   /// 기기 내 음악 앱들의 재생 상태 스트림.

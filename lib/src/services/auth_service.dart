@@ -11,6 +11,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import '../config/demo_config.dart';
 import '../config/supabase_config.dart';
 import '../models/app_user.dart';
+import 'media_session_channel.dart';
 
 /// 로그인 세션 관리.
 ///
@@ -54,6 +55,10 @@ class AuthService extends ChangeNotifier {
     }
     _initialized = true;
     notifyListeners();
+
+    // 앱을 다시 열 때마다 갱신한다. supabase_flutter 가 토큰을 자동으로
+    // 리프레시하므로, 네이티브가 들고 있는 토큰이 낡아 있을 수 있다.
+    if (_user != null) await _syncNativeSession();
   }
 
   // ── 카카오 ──────────────────────────────────────────────
@@ -246,6 +251,10 @@ class AuthService extends ChangeNotifier {
     await prefs.remove(_kSession);
     _user = null;
     notifyListeners();
+
+    // 네이티브 서비스는 앱과 따로 도므로 토큰을 명시적으로 지워야 한다.
+    // 그러지 않으면 로그아웃 뒤에도 계속 올라간다.
+    await MediaSessionChannel.clearSession();
   }
 
   /// 계정 완전 삭제 (Google Play 요구사항).
@@ -356,6 +365,27 @@ class AuthService extends ChangeNotifier {
     await prefs.setString(_kSession, jsonEncode(user.toJson()));
     _user = user;
     notifyListeners();
+    await _syncNativeSession();
+  }
+
+  /// 네이티브 알림 리스너에 Supabase 세션을 넘긴다.
+  ///
+  /// Android 는 앱이 죽은 뒤에도 서비스가 음악을 감지하고 서버에 올린다.
+  /// 그 서비스는 Flutter 의 Supabase 클라이언트를 쓸 수 없으므로 토큰을
+  /// 따로 넘겨 줘야 한다. 이걸 빠뜨리면 감지는 되는데 아무것도 올라가지
+  /// 않는다.
+  Future<void> _syncNativeSession() async {
+    if (!MediaSessionChannel.isSupported || !_useSupabase) return;
+    final session = _sb.auth.currentSession;
+    final uid = session?.user.id;
+    if (session == null || uid == null) return;
+    await MediaSessionChannel.saveSession(
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+      userId: uid,
+      supabaseUrl: SupabaseConfig.url,
+      anonKey: SupabaseConfig.publishableKey,
+    );
   }
 
   Map<String, dynamic> _loadEmailUsers(SharedPreferences prefs) {

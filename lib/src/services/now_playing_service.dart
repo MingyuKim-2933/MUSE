@@ -157,9 +157,14 @@ class NowPlayingService extends ChangeNotifier {
   }
 
   /// 내 감상 상태를 서버에 업로드 → 친구들의 피드에 표시된다
+  ///
+  /// Android 의 기기 감지분은 알림 리스너 서비스가 직접 올린다. 앱이 죽어도
+  /// 공유가 이어지게 하려고 그쪽으로 옮겼기 때문이다. 여기서 또 올리면
+  /// 같은 값을 두 번 쓰게 되므로 건너뛴다.
   Future<void> _uploadMine() async {
     final np = _mine;
     if (np == null || !SupabaseConfig.isConfigured) return;
+    if (identical(np, _fromNative)) return;
     final client = Supabase.instance.client;
     final uid = client.auth.currentUser?.id;
     if (uid == null) return;
