@@ -66,6 +66,9 @@ class NowPlayingService extends ChangeNotifier {
 
     if (MediaSessionChannel.isSupported) {
       _androidPermissionGranted = await MediaSessionChannel.hasPermission();
+      // 권한이 있는데 서비스가 안 붙어 있으면 네이티브가 재바인딩을 요청한다.
+      // 앱 업데이트 직후 시스템이 리스너를 다시 붙이지 않는 경우가 있다.
+      if (_androidPermissionGranted) await MediaSessionChannel.isServiceRunning();
       _nativeSub = MediaSessionChannel.nowPlayingStream().listen((np) {
         _fromNative = np;
         _recompute();
@@ -110,6 +113,7 @@ class NowPlayingService extends ChangeNotifier {
     _spotifyConnected = await _auth.isConnected;
     if (MediaSessionChannel.isSupported) {
       _androidPermissionGranted = await MediaSessionChannel.hasPermission();
+      if (_androidPermissionGranted) await MediaSessionChannel.isServiceRunning();
     }
     if (AppleMusicChannel.isSupported) {
       _appleMusicPermission = await AppleMusicChannel.permission();

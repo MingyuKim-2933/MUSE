@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -69,7 +70,19 @@ class MainActivity : FlutterActivity() {
                     }
 
                     // 서비스가 실제로 붙어 있는지 (권한만 켜고 재부팅 전인 경우 대비)
-                    "isServiceRunning" -> result.success(MediaNotificationListener.isRunning())
+                    "isServiceRunning" -> {
+                        // 권한은 있는데 서비스가 안 붙어 있으면 재바인딩을 요청한다.
+                        // 앱 업데이트 직후 시스템이 리스너를 다시 붙이지 않는
+                        // 경우가 있어, 그대로 두면 감지가 통째로 멈춘다.
+                        if (hasNotificationAccess() && !MediaNotificationListener.isRunning()) {
+                            runCatching {
+                                NotificationListenerService.requestRebind(
+                                    ComponentName(this, MediaNotificationListener::class.java)
+                                )
+                            }
+                        }
+                        result.success(MediaNotificationListener.isRunning())
+                    }
 
                     else -> result.notImplemented()
                 }
