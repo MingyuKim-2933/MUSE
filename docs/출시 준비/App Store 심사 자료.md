@@ -369,3 +369,12 @@ Please let us know if anything else is needed.
 Best regards,
 MUSE developer
 ```
+
+### 3차 제출 (2026-11-18 15:38) — 1.3.4(10), 심사 대기 중
+
+- 설명문에서 Android 문장 삭제 (App Store Connect 저장)
+- 해결 센터 회신 발송 (15:28, 위 초안 그대로)
+- **중국 본토 배포 제외** (174개국) — 2026 신규 요건(보안 평가·AIGC 신고) 미충족 시 심사 추가 자체가 막힘. 중국 출시 원하면 두 요건 처리 후 다시 체크
+- API 키 `9B2G2JKN5S` → `~/.appstoreconnect/private_keys/` (업로드: `xcrun altool --upload-app ... --apple-id 6805330469`)
+- 개발자 약관 갱신 동의 후 업로드 서버 반영까지 ~10분 걸렸음
+- 남은 일: 대한민국 비즈니스 연락처 정보(비즈니스 페이지 파란 배너) — 사용자 진행
