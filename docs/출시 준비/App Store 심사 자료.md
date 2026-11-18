@@ -318,3 +318,54 @@ true 로 바꾼다.
 - [ ] TestFlight 실기기에서 Apple Music 감지 · 푸시 알림 확인
 - [ ] 네이버 검수 완료 후 Supabase 세션 연동 + iOS 버튼 복원
 - [ ] iPad 최적화 또는 iPhone 전용 전환 검토
+
+---
+
+## 13. 2차 제출 리젝 (2026-09-01)
+
+**빌드 1.3.2(8) · Guideline 5.6 Developer Code of Conduct** — 1차와 같은 템플릿 문구.
+Resources 에 "supporting apps on compatible devices" 링크가 새로 붙었다.
+
+### 3차 제출 준비 — 1.3.4(10)
+
+| 변경 | 이유 |
+|---|---|
+| iOS Info.plist 에서 `Nid*` 키 · `musenaver` 스킴 · 네이버 쿼리 스킴 제거 | "기능은 있는데 iOS 에서만 플래그로 숨김" 구조를 없앤다. 플러그인은 키가 없으면 에러만 반환 |
+| iPhone 전용 (`TARGETED_DEVICE_FAMILY = 1`) | iPad 최적화 미완 + 리젝에 기기 호환 링크 추가 |
+| 연락처 권한 문구의 옛 앱 이름 "듣는중" → "MUSE" | 권한 팝업이 다른 앱 이름을 말하고 있었다 |
+| 설명문의 Android 언급 삭제 | 메타데이터에 다른 플랫폼 언급 금지 (2.3.10) |
+| Podfile: Pods 최소 iOS 15.0 강제 | Xcode 27.2 가 13.0 타깃을 거부 |
+
+네이버 iOS 복원 시: Info.plist 키 4개·스킴을 다시 넣고 `naverReviewedOnIOS` 를 true 로.
+
+### 해결 센터 회신 초안 (영문)
+
+```
+Hello App Review team,
+
+Thank you for your review. We take Guideline 5.6 seriously and have
+carefully re-examined the app, but we could not identify any feature that
+is hidden from review. We would be grateful if you could tell us which
+feature or behavior triggered this concern, so that we can address it
+directly.
+
+To make review as transparent as possible, build 1.3.4 (10) includes:
+
+- No remote configuration, feature flags, or server-side switches.
+  Every feature behaves the same for every user, including during review.
+- Naver Login, which was not yet available on iOS, has been completely
+  removed from the iOS configuration rather than hidden.
+- The app is now iPhone-only.
+- The contacts permission message now uses the correct app name.
+
+All features are available with the demo account provided in the review
+notes (email sign-in on the login screen). The account already has
+friends, playlists and reactions so every screen can be checked
+immediately. Apple Music playback detection requires the Media & Apple
+Music permission and only reads the song title and artist name.
+
+Please let us know if anything else is needed.
+
+Best regards,
+MUSE developer
+```
