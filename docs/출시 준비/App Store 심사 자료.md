@@ -430,3 +430,5 @@ MUSE developer
 - 빌드: `flutter build ipa --release --export-options-plist=<ExportOptions>` (method app-store-connect, manual, `kr.muse.app` → "MUSE App Store")
 - 업로드: `xcrun altool --upload-app --type ios -f build/ios/ipa/muse.ipa --apiKey 9B2G2JKN5S --apiIssuer 58233780-d2f5-48bd-ae85-7c6dc9e97534`
 - 실기기에서 Apple 로그인 테스트 없이 제출함
+- 17:32 해결 센터 회신 발송(위 초안 그대로) → 버전 페이지 "심사 업데이트" → "앱 심사에 다시 제출" → **심사 대기 중**
+- 참고: 버전 페이지에 "연령 등급 응답 업데이트(위치 공유·데이팅)" 배너 — 2027-01-15 까지 답변 필요
