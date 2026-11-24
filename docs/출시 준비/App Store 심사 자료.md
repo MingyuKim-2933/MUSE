@@ -423,3 +423,10 @@ Please let us know if anything else is needed.
 Best regards,
 MUSE developer
 ```
+
+### 4차 제출 (2026-11-24) — 1.3.5(11)
+
+- 새 "MUSE App Store" 프로파일(UUID `b3d58b0a…`)을 `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` 에 설치. 무효가 된 이전 프로파일은 치움
+- 빌드: `flutter build ipa --release --export-options-plist=<ExportOptions>` (method app-store-connect, manual, `kr.muse.app` → "MUSE App Store")
+- 업로드: `xcrun altool --upload-app --type ios -f build/ios/ipa/muse.ipa --apiKey 9B2G2JKN5S --apiIssuer 58233780-d2f5-48bd-ae85-7c6dc9e97534`
+- 실기기에서 Apple 로그인 테스트 없이 제출함
