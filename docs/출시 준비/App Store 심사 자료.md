@@ -378,3 +378,48 @@ MUSE developer
 - API 키 `9B2G2JKN5S` → `~/.appstoreconnect/private_keys/` (업로드: `xcrun altool --upload-app ... --apple-id 6805330469`)
 - 개발자 약관 갱신 동의 후 업로드 서버 반영까지 ~10분 걸렸음
 - 남은 일: 대한민국 비즈니스 연락처 정보(비즈니스 페이지 파란 배너) — 사용자 진행
+
+## 14. 3차 제출 리젝 (2026-11-19)
+
+**빌드 1.3.4(10) · Guideline 4.8 Design - Login Services** — 5.6 은 통과했다.
+심사 기기 iPhone 17 Pro Max · iPad Air 11 (M3).
+
+카카오(제3자 로그인)를 쓰면서, 다음을 모두 만족하는 로그인을 동등한 선택지로
+주지 않았다는 지적: ① 이름·이메일만 수집 ② 이메일 비공개 가능 ③ 동의 없는
+광고 추적 없음. 자체 이메일 가입은 ②를 만족하지 못해 인정되지 않는다.
+
+### 4차 제출 준비 — 1.3.5(11): Sign in with Apple 추가
+
+| 변경 | 위치 |
+|---|---|
+| `sign_in_with_apple` 패키지, Supabase `signInWithIdToken(apple, nonce)` | `auth_service.dart` `signInWithApple` |
+| 로그인 화면 iOS 맨 위에 "Apple로 시작하기" | `login_screen.dart` |
+| `AuthProvider.apple` | `app_user.dart` |
+| entitlements `com.apple.developer.applesignin` | `ios/Runner/Runner.entitlements`, pbxproj 3개 구성 |
+| Developer 포털: App ID `kr.muse.app` 에 Sign In with Apple 켬 → "MUSE App Store" 프로파일 재생성 | 2026-11-24 |
+| Supabase Auth > Providers > Apple 켬, Client IDs `kr.muse.app` (Secret 은 웹 OAuth 용이라 비움) | 2026-11-24 |
+
+이름은 실명이라 닉네임으로 쓰지 않고, 카카오와 같이 첫 로그인 후 닉네임 설정
+화면(`needs_nickname`)으로 보낸다.
+
+남은 숙제: 계정 삭제 시 Apple 토큰 revoke (5.1.1(v) 권장). 서버에서
+`.p8` 키로 client secret 을 만들어 `appleid.apple.com/auth/revoke` 호출 필요.
+
+### 해결 센터 회신 초안 (영문)
+
+```
+Hello App Review team,
+
+Thank you for the feedback regarding Guideline 4.8.
+
+Build 1.3.5 (11) adds Sign in with Apple as an equivalent login option.
+It is shown first on the login screen, above Kakao and email sign-in.
+Sign in with Apple only requests the user's email address (which the user
+can hide with Hide My Email), and the app does not collect interactions
+for advertising purposes.
+
+Please let us know if anything else is needed.
+
+Best regards,
+MUSE developer
+```

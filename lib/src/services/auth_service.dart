@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_naver_login/flutter_naver_login.dart';
 import 'package:flutter_naver_login/interface/types/naver_login_status.dart';
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
@@ -59,6 +61,48 @@ class AuthService extends ChangeNotifier {
     // 앱을 다시 열 때마다 갱신한다. supabase_flutter 가 토큰을 자동으로
     // 리프레시하므로, 네이티브가 들고 있는 토큰이 낡아 있을 수 있다.
     if (_user != null) await _syncNativeSession();
+  }
+
+  // ── Apple ───────────────────────────────────────────────
+  // 가이드라인 4.8: 카카오 같은 제3자 로그인을 쓰면 이름·이메일만 받고,
+  // 이메일을 가릴 수 있고, 광고 추적을 하지 않는 로그인을 동등하게 제공해야
+  // 한다. Sign in with Apple 이 그 조건을 만족한다.
+  //
+  // Supabase 에는 Apple 이 준 ID 토큰과, 그 토큰에 해시로 박힌 nonce 의
+  // 원문을 넘긴다. Apple 은 이름을 첫 로그인 때만 주고, 실명이라
+  // 닉네임으로 쓰지 않는다 — 카카오와 같이 앱에서 닉네임을 직접 정한다.
+
+  Future<void> signInWithApple() async {
+    final rawNonce = _randomNonce();
+    final credential = await SignInWithApple.getAppleIDCredential(
+      scopes: const [AppleIDAuthorizationScopes.email],
+      nonce: sha256.convert(utf8.encode(rawNonce)).toString(),
+    );
+
+    var userId = 'apple:${credential.userIdentifier}';
+    if (_useSupabase) {
+      final idToken = credential.identityToken;
+      if (idToken == null) {
+        throw Exception('Apple에서 인증 토큰을 받지 못했어요. 다시 시도해 주세요.');
+      }
+      final res = await _sb.auth.signInWithIdToken(
+        provider: sb.OAuthProvider.apple,
+        idToken: idToken,
+        nonce: rawNonce,
+      );
+      if (res.user == null) {
+        throw Exception('서버 로그인에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      }
+      userId = res.user!.id;
+    }
+
+    final nickname = await fetchServerNickname() ?? 'MUSE 유저';
+    await _saveSession(AppUser(
+      id: userId,
+      nickname: nickname,
+      provider: AuthProvider.apple,
+      email: credential.email ?? (_useSupabase ? _sb.auth.currentUser?.email : null),
+    ));
   }
 
   // ── 카카오 ──────────────────────────────────────────────
@@ -392,6 +436,14 @@ class AuthService extends ChangeNotifier {
     final raw = prefs.getString(_kEmailUsers);
     if (raw == null) return {};
     return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+  }
+
+  String _randomNonce([int length = 32]) {
+    const chars =
+        '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-._';
+    final random = Random.secure();
+    return List.generate(length, (_) => chars[random.nextInt(chars.length)])
+        .join();
   }
 
   String _hash(String password) =>

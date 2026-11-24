@@ -1,4 +1,5 @@
 import 'package:kakao_flutter_sdk_user/kakao_flutter_sdk_user.dart' as kakao;
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 /// 로그인 실패 예외를 사용자에게 보여줄 문구로 변환한다.
 ///
@@ -23,6 +24,12 @@ String describeAuthError(Object e) {
       default:
         return '카카오 로그인에 실패했어요 (${e.error.name}).$suffix';
     }
+  }
+  if (e is SignInWithAppleAuthorizationException) {
+    if (e.code == AuthorizationErrorCode.canceled) {
+      return 'Apple 로그인이 취소됐어요.';
+    }
+    return 'Apple 로그인에 실패했어요 (${e.code.name}): ${e.message}';
   }
   if (e is kakao.KakaoClientException) {
     return '카카오 로그인에 실패했어요 (${e.reason.name}): ${e.msg}';

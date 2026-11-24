@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -61,6 +63,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     theme.textTheme.bodyMedium?.copyWith(color: Colors.white54),
               ),
               const Spacer(flex: 3),
+              if (Platform.isIOS) ...[
+                _LoginButton(
+                  label: 'Apple로 시작하기',
+                  icon: '',
+                  iconData: Icons.apple,
+                  background: Colors.white,
+                  foreground: Colors.black,
+                  onPressed: _busy ? null : () => _run(auth.signInWithApple),
+                ),
+                const SizedBox(height: 12),
+              ],
               _LoginButton(
                 label: '카카오로 시작하기',
                 icon: '💬',
@@ -153,10 +166,12 @@ class _LoginButton extends StatelessWidget {
     required this.background,
     required this.foreground,
     required this.onPressed,
+    this.iconData,
   });
 
   final String label;
   final String icon;
+  final IconData? iconData;
   final Color background;
   final Color foreground;
   final VoidCallback? onPressed;
@@ -177,11 +192,14 @@ class _LoginButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(icon,
-                style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: foreground)),
+            if (iconData != null)
+              Icon(iconData, size: 20, color: foreground)
+            else
+              Text(icon,
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: foreground)),
             const SizedBox(width: 8),
             Text(label,
                 style:

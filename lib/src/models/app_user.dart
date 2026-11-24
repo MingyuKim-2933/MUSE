@@ -1,5 +1,6 @@
 /// 로그인 제공자
 enum AuthProvider {
+  apple('Apple'),
   kakao('카카오'),
   naver('네이버'),
   email('이메일');
