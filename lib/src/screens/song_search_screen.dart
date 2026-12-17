@@ -38,6 +38,13 @@ class _SongSearchScreenState extends State<SongSearchScreen> {
       try {
         final results = await _api.searchSongs(query);
         if (mounted) setState(() => _results = results);
+      } catch (e) {
+        if (mounted) {
+          setState(() => _results = []);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('곡 검색에 실패했어요. 잠시 후 다시 시도해 주세요.')),
+          );
+        }
       } finally {
         if (mounted) setState(() => _searching = false);
       }

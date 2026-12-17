@@ -432,3 +432,24 @@ MUSE developer
 - 실기기에서 Apple 로그인 테스트 없이 제출함
 - 17:32 해결 센터 회신 발송(위 초안 그대로) → 버전 페이지 "심사 업데이트" → "앱 심사에 다시 제출" → **심사 대기 중**
 - 참고: 버전 페이지에 "연령 등급 응답 업데이트(위치 공유·데이팅)" 배너 — 2027-01-15 까지 답변 필요
+
+## 15. 곡 검색 0건 문제 (2026-12-17) — 1.3.6(12)
+
+**증상:** 곡 검색이 항상 "검색 결과가 없어요". iOS·Android 공통.
+
+**원인:** iTunes Search API 가 한국 스토어(`country=KR`)에서 곡(`entity=song`)을
+돌려주지 않는다(0건). 같은 KR 에서 엔티티 없이 찾으면 뮤직비디오·팟캐스트만 온다.
+US·JP 스토어는 정상이지만 한국 곡 제목이 영어로 나온다.
+
+**대응:** Apple Music API 한국 스토어(`/v1/catalog/kr/search`)로 교체.
+개발자 토큰 서명 키는 앱에 넣으면 안 되므로 Edge Function `music-search` 가 대신 호출.
+
+| 항목 | 값 |
+|---|---|
+| Media ID | `media.kr.muse.app` (MusicKit) |
+| 키 | "MUSE MusicKit", Key ID `GUNKQ4KFUA`, `ios/signing/AuthKey_GUNKQ4KFUA.p8` (재다운로드 불가 — 백업 필수) |
+| Supabase 시크릿 | `APPLE_MUSIC_TEAM_ID`, `APPLE_MUSIC_KEY_ID`, `APPLE_MUSIC_PRIVATE_KEY` |
+| 함수 | `supabase/functions/music-search` — 로그인 사용자 토큰을 직접 확인, iTunes 모양으로 응답 |
+| 앱 | `itunes_api.dart` 가 함수 호출, 실패·로그인 전이면 iTunes US 로 대체 |
+
+새 키는 만든 직후 수 분간 Apple 이 200/401 을 번갈아 돌려줬다(전파 지연).
